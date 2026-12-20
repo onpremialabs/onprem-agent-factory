@@ -82,6 +82,18 @@ export const paperRunFields = (state) => ({
   ...(Array.isArray(state?.components) ? { components: state.components } : {}),
 });
 
+/**
+ * Lo que se manda al **crear** el objetivo (#914): tipo, componentes y descripción. Se guardan con
+ * el artículo antes de ejecutar, así una ejecución rechazada después no los pierde. Mismas reglas
+ * que `paperRunRequest`: con el tipo por defecto no se manda nada.
+ */
+export function paperCreateFields(catalog, typeId, components, description) {
+  const req = paperRunRequest(catalog, typeId, components);
+  if (!req.paperType) return {};
+  const text = String(description || '').trim();
+  return { ...paperRunFields(req), ...(text ? { run_description: text } : {}) };
+}
+
 /** Código del 422 de ejecución (`detail.code`), si es uno de los que se explican. */
 export function runErrorCode(err) {
   const code = err?.response?.data?.detail?.code;

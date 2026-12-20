@@ -30,7 +30,7 @@ esperan la cabecera **`X-Project-Id`**; el frontend la añade sola.
 | Método | Ruta | Descripción |
 |---|---|---|
 | `GET` | `/api/v1/articles` | Listar artículos |
-| `POST` | `/api/v1/articles` | Crear borrador |
+| `POST` | `/api/v1/articles` | Crear borrador. Opcionales `paper_type`, `components` y `run_description` (#914): se validan como al ejecutar (422 `unknown_paper_type`, `components_required`, `description_required`, `paper_type_needs_project`) |
 | `GET` | `/api/v1/articles/{id}` | Obtener artículo |
 | `PUT` | `/api/v1/articles/{id}` | Actualizar artículo |
 | `POST` | `/api/v1/articles/{id}/submit` | Enviar a revisión |

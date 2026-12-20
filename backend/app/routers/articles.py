@@ -120,6 +120,25 @@ async def create_article(
         author_id=UUID(token_data["user_id"]),
         project_id=req.project_id,
     )
+    # #914: el tipo de paper y los componentes elegidos al crear se guardan con el artículo, con las
+    # mismas reglas que la ejecución. Sin ellos el artículo se crea como siempre.
+    if req.paper_type is not None or req.components is not None:
+        from app.modules.agents.domain import pipeline_templates
+        from app.platform import paper_run
+
+        if req.project_id is None:
+            raise HTTPException(
+                status_code=422,
+                detail={"code": "paper_type_needs_project",
+                        "message": "El tipo de paper se declara por proyecto: indica project_id"},
+            )
+        paquete = pipeline_templates.package(await slug_for_project(session, req.project_id))
+        try:
+            paper = paper_run.for_creation(
+                paquete.paper_types, req.paper_type, req.components, req.run_description)
+        except paper_run.PaperRunError as exc:
+            raise HTTPException(status_code=exc.status, detail=exc.detail)
+        paper.apply_to(article)
     session.add(article)
     await session.commit()
     await session.refresh(article)

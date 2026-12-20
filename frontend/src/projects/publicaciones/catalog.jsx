@@ -133,7 +133,7 @@ export const PROJECT_NAV_ITEMS = [
  */
 export const RUN_TARGET = {
   get label() { return tr('runTarget.label'); },
-  create: (title) => useArticleStore.getState().createArticle(title),
+  create: (title, extra) => useArticleStore.getState().createArticle(title, '', extra),
   rename: (id, title) => useArticleStore.getState().updateArticle(id, { title }),
 };
 

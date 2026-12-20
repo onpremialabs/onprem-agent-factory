@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  PROBLEM, cleanComponents, hasChoice, isCustomType, paperRunFields, paperRunProblem,
+  PROBLEM, cleanComponents, hasChoice, isCustomType, paperCreateFields, paperRunFields, paperRunProblem,
   paperRunRequest, runErrorCode, selectedType,
 } from './paperRun.js';
 
@@ -85,4 +85,15 @@ test('solo se explican los códigos de ejecución conocidos', () => {
   assert.equal(runErrorCode(err(422, 'missing_models')), null);
   assert.equal(runErrorCode(err(500, 'components_required')), null);
   assert.equal(runErrorCode(new Error('x')), null);
+});
+
+test('al crear el objetivo se mandan tipo, componentes y descripción (#914)', () => {
+  const catalog = { default: 'a', types: [{ id: 'a' }, { id: 'c', requires_components: true }] };
+  const comps = [{ name: ' api ', status: 'implemented' }, { name: '' }];
+  assert.deepEqual(paperCreateFields(catalog, 'c', comps, ' Un sistema '), {
+    paper_type: 'c', components: [{ name: 'api', status: 'implemented' }], run_description: 'Un sistema',
+  });
+  // con el tipo por defecto, o sin catálogo, se crea como siempre
+  assert.deepEqual(paperCreateFields(catalog, 'a', comps, 'x'), {});
+  assert.deepEqual(paperCreateFields(null, 'c', comps, 'x'), {});
 });
