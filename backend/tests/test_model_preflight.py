@@ -14,7 +14,7 @@ from app.modules.agents.domain import pipeline_templates
 from app.platform import model_preflight
 
 AGENTES = ["investigador", "redactor", "revisor", "formateador", "publicador"]
-PIPELINE = {"gemma2:2b", "llama3.2:3b", "llama3.2:1b"}
+PIPELINE = {"qwen3.5:9b"}
 JUEZ = "qwen2.5:7b-instruct"
 
 
@@ -33,13 +33,12 @@ def _inventario(monkeypatch, modelos):
 
 @pytest.mark.asyncio
 async def test_dice_que_modelos_faltan_y_quien_los_pide(monkeypatch):
-    _inventario(monkeypatch, {"gemma2:2b"})
+    _inventario(monkeypatch, {"nomic-embed-text"})
     previo = await _check({}, judge=True)
     assert previo.missing == {
-        "llama3.2:3b": ["redactor", "formateador"],
-        "llama3.2:1b": ["revisor"],
+        "qwen3.5:9b": ["investigador", "redactor", "revisor", "formateador"],
     }
-    assert "ollama pull llama3.2:3b" in previo.message
+    assert "ollama pull qwen3.5:9b" in previo.message
     assert JUEZ in previo.warnings[0]
 
 
@@ -68,13 +67,13 @@ async def test_ollama_sin_respuesta_avisa_y_no_bloquea(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_run_rechaza_si_falta_un_modelo_y_no_lanza(db, client, monkeypatch):
-    _inventario(monkeypatch, {"gemma2:2b"})
+    _inventario(monkeypatch, {"nomic-embed-text"})
     autora, proyecto, art = await _articulo("m1@ejemplo.com", "")
     resp, lanzados = await _run(client, autora, proyecto, art, ["redactor", "revisor"], monkeypatch)
     assert resp.status_code == 409, resp.text
     detalle = resp.json()["detail"]
     assert detalle["code"] == "missing_models"
-    assert {m["model"] for m in detalle["missing_models"]} == {"llama3.2:3b", "llama3.2:1b"}
+    assert {m["model"] for m in detalle["missing_models"]} == {"qwen3.5:9b"}
     assert lanzados == []
 
 

@@ -32,10 +32,8 @@ macOS el proveedor por defecto es Anthropic. Con Ollama, descarga antes los mode
 
 ```bash
 ollama pull nomic-embed-text      # embeddings (obligatorio para RAG)
-ollama pull gemma2:2b             # investigador
-ollama pull llama3.2:3b           # redactor · formateador
-ollama pull llama3.2:1b           # revisor
-ollama pull qwen2.5:7b-instruct   # juez de citas
+ollama pull qwen3.5:9b              # investigador · redactor · revisor · formateador
+ollama pull qwen2.5:7b-instruct   # juez de citas (opcional; distinto del redactor)
 ```
 
 Con Docker: `docker compose up --build` (la API queda en `:8080`). Si tu instalación es anterior al

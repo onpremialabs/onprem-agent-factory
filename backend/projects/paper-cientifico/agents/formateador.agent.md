@@ -1,9 +1,9 @@
 ---
 name: formateador
-model: llama3.2:3b
+model: qwen3.5:9b
 models:
   anthropic: claude-haiku-4-5
-  ollama: llama3.2:3b
+  ollama: qwen3.5:9b
 temperature: 0.1
 rag_enabled: false
 output_type: formatted_markdown

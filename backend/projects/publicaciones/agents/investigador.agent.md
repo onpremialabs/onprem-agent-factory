@@ -2,11 +2,11 @@
 name: investigador
 # Modelo por agente consciente del proveedor (SPEC-023/T12.3). 'model' es el
 # legado (namespace Ollama); 'models' mapea por proveedor activo.
-model: gemma2:2b
+model: qwen3.5:9b
 # ollama: gemma2:2b (SPEC-025/T13.4 — benchmark de modelos on-prem, sustituye mistral:7b: mismo score, ~3.4x más rápido, menos RAM)
 models:
-  anthropic: claude-opus-5
-  ollama: gemma2:2b
+  anthropic: claude-haiku-4-5
+  ollama: qwen3.5:9b
 temperature: 0.3
 rag_enabled: true
 rag_collection: rag_docs

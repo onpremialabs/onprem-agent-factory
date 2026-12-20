@@ -84,11 +84,30 @@ Estos son los modelos de Ollama que declaran los perfiles de los proyectos
 
 ```bash
 ollama pull nomic-embed-text   # embeddings (obligatorio para RAG)
-ollama pull gemma2:2b          # investigador
-ollama pull llama3.2:3b        # redactor · formateador
-ollama pull llama3.2:1b        # revisor
+ollama pull qwen3.5:9b           # investigador · redactor · revisor · formateador
 ollama pull qwen2.5:7b-instruct  # juez de citas (compuerta de publicación)
 ```
+
+### Modelos recomendados por agente
+
+Es la configuración inicial que traen los perfiles; una instalación nueva funciona sin tocarlos.
+Esta tabla es el único sitio donde se documenta (un test la contrasta con los `.agent.md`).
+
+| Agente | Ollama | Anthropic |
+|---|---|---|
+| investigador | `qwen3.5:9b` | `claude-haiku-4-5` |
+| redactor | `qwen3.5:9b` | `claude-sonnet-5-5` |
+| revisor | `qwen3.5:9b` | `claude-sonnet-5-5` |
+| formateador | `qwen3.5:9b` | `claude-haiku-4-5` |
+| juez de citas | `qwen2.5:7b-instruct` | `claude-haiku-4-5` |
+| embeddings | `nomic-embed-text` | (`EMBED_PROVIDER`) |
+
+Un solo modelo para el pipeline evita varias descargas y recargas de VRAM (cada agente usa
+`keep_alive=0`). El formateador no exige uno propio: reutiliza el del resto. El juez de citas
+conserva un modelo distinto del Redactor en Ollama porque SPEC-035/AC3 exige un juez independiente
+(con el mismo modelo la compuerta no juzga); en Anthropic ya difiere (haiku frente a sonnet).
+Las instalaciones existentes **no** cambian: los perfiles ya sembrados o editados no se pisan;
+para adoptar los nuevos, edita el modelo en **Agentes**.
 
 El modelo del agente **gana sobre `OLLAMA_MODEL`**. Antes de ejecutar el pipeline se
 comprueba que los modelos resueltos estén descargados: si falta el de algún agente, no

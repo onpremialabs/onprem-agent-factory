@@ -176,7 +176,7 @@ def test_las_instrucciones_editadas_llegan_al_perfil_y_no_rompen_la_cabecera():
         perfil = generic.load_agent_profile("redactor")
     assert prompt.endswith("PROMPT") and HOSTIL.strip() in prompt
     assert perfil["archetype"] == ""           # la cabecera no ganó claves
-    assert "llama3.2:3b" in modelo_original and "ollama: llama3.2:3b" in compilado.profiles["redactor"]
+    assert "qwen3.5:9b" in modelo_original and "ollama: qwen3.5:9b" in compilado.profiles["redactor"]
     assert all(HOSTIL.strip() in a.content for a in compilado.agents)
 
 

@@ -61,9 +61,9 @@ una dependencia y un coste por token de API externa, y toca el contrato del
 
    | Agente | Necesidad dominante | Modelo Claude por defecto |
    |--------|---------------------|---------------------------|
-   | investigador | Investigación + síntesis + uso de herramientas/APIs | `claude-opus-5` |
-   | redactor | Redacción académica larga (calidad/coste) | `claude-sonnet-5` |
-   | revisor | Juicio crítico (puerta de calidad del bucle) | `claude-sonnet-5` |
+   | investigador | Investigación + síntesis + uso de herramientas/APIs | `claude-haiku-4-5` (#909) |
+   | redactor | Redacción académica larga (calidad/coste) | `claude-sonnet-5-5` (#909) |
+   | revisor | Juicio crítico (puerta de calidad del bucle) | `claude-sonnet-5-5` (#909) |
    | formateador | Formateo/cita mecánico (rápido/barato) | `claude-haiku-4-5` |
    | orquestador / publicador | No invocan LLM | `null` |
 
