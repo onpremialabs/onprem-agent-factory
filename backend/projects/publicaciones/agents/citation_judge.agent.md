@@ -6,9 +6,10 @@ name: citation_judge
 # comprueba, para cada proveedor, que este perfil y `redactor.agent.md` difieren.
 model: qwen2.5:7b-instruct
 models:
-  anthropic: claude-opus-5
+  anthropic: claude-haiku-4-5
   ollama: qwen2.5:7b-instruct
   openai: gpt-4o
+# Ollama: NO comparte modelo con el Redactor (AC3 arriba): por eso no es qwen3.5:9b.
 # El juez no debe cambiar de opinión entre ejecuciones.
 temperature: 0
 rag_enabled: false

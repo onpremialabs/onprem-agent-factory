@@ -1,10 +1,10 @@
 ---
 name: redactor
 # Modelo por agente consciente del proveedor (SPEC-023/T12.3).
-model: llama3.2:3b
+model: qwen3.5:9b
 models:
-  anthropic: claude-sonnet-5
-  ollama: llama3.2:3b
+  anthropic: claude-sonnet-5-5
+  ollama: qwen3.5:9b
 temperature: 0.7
 # Presupuesto de generación (SPEC-036/AC10). Ventana de contexto (Ollama) y tope de tokens de
 # salida; se acotan a la ventana del modelo y los ajustes de la ejecución mandan sobre esto.

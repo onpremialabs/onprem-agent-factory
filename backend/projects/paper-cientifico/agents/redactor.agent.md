@@ -1,9 +1,9 @@
 ---
 name: redactor
-model: llama3.2:3b
+model: qwen3.5:9b
 models:
-  anthropic: claude-sonnet-5
-  ollama: llama3.2:3b
+  anthropic: claude-sonnet-5-5
+  ollama: qwen3.5:9b
 temperature: 0.5
 num_ctx: 4096
 rag_enabled: false

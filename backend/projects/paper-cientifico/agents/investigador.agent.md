@@ -1,9 +1,9 @@
 ---
 name: investigador
-model: gemma2:2b
+model: qwen3.5:9b
 models:
-  anthropic: claude-opus-5
-  ollama: gemma2:2b
+  anthropic: claude-haiku-4-5
+  ollama: qwen3.5:9b
 temperature: 0.3
 rag_enabled: true
 rag_collection: rag_docs

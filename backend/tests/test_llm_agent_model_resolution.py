@@ -1,7 +1,7 @@
 """Tests for provider-aware per-agent model resolution (SPEC-023 / T12.3).
 
 - AC4: under the anthropic provider each core agent resolves to its mapped Claude
-  model (investigador→opus-5, redactor/revisor→sonnet-5, formateador→haiku-4-5).
+  model (investigador→haiku-4-5, redactor/revisor→sonnet-5-5 (#909), formateador→haiku-4-5).
 - AC3: the same agent resolves to different models under different providers, via
   the cascade agent_settings.model → .agent.md models[provider] → legacy model
   (namespace-matched) → get_default_model().
@@ -17,9 +17,9 @@ from app.core import config
 @pytest.mark.parametrize(
     "agent,expected",
     [
-        ("investigador", "claude-opus-5"),
-        ("redactor", "claude-sonnet-5"),
-        ("revisor", "claude-sonnet-5"),
+        ("investigador", "claude-haiku-4-5"),
+        ("redactor", "claude-sonnet-5-5"),
+        ("revisor", "claude-sonnet-5-5"),
         ("formateador", "claude-haiku-4-5"),
     ],
 )
@@ -33,7 +33,7 @@ def test_anthropic_ignores_legacy_ollama_override(monkeypatch):
     """A legacy Ollama value seeded in the DB does not hijack the anthropic default."""
     monkeypatch.setattr(config.settings, "LLM_PROVIDER", "anthropic", raising=False)
     agent_settings = {"redactor": {"model": "llama3.2:3b"}}  # legacy, namespace=ollama
-    assert llm.resolve_agent_model("redactor", agent_settings) == "claude-sonnet-5"
+    assert llm.resolve_agent_model("redactor", agent_settings) == "claude-sonnet-5-5"
 
 
 def test_same_agent_resolves_differently_per_provider(monkeypatch):

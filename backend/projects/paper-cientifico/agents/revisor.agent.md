@@ -1,9 +1,9 @@
 ---
 name: revisor
-model: llama3.2:1b
+model: qwen3.5:9b
 models:
-  anthropic: claude-sonnet-5
-  ollama: llama3.2:1b
+  anthropic: claude-sonnet-5-5
+  ollama: qwen3.5:9b
 temperature: 0.2
 rag_enabled: false
 output_type: review_json
