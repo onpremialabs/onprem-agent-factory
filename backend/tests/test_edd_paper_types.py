@@ -226,3 +226,11 @@ def test_el_perfil_del_revisor_no_puntua_resultados_y_contrasta_la_tabla_de_esta
     texto = (PERFILES / "revisor.agent.md").read_text(encoding="utf-8")
     assert "Ningún criterio puntúa resultados" in texto
     assert "tabla de estado" in texto
+
+
+@pytest.mark.asyncio
+async def test_888_titulos_con_la_regla_pegada_se_detectan_como_secciones_ajenas():
+    propuesta = await runner.run("propuesta-diseno-regressions", mode="replay")
+    caso = next(c for c in propuesta.cases if c.case_id == "titulos-con-la-regla-pegada")
+    detalle = next(m.detail for m in caso.metrics if m.name == "paper_type_conformance")
+    assert "falla" in detalle and "secciones ajenas" in detalle and "Resumen — solo resume" in detalle

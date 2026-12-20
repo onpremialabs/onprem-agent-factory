@@ -176,34 +176,44 @@ def _type_block(paper_type, language: str, measurements: Optional[bool] = None) 
     """
     es = language == "es"
     rules = _ORIGIN_RULES["es" if es else "en"]
-    lines = []
+    # #888: el título y la regla de la sección van en bloques distintos. Con la regla en la misma
+    # línea («## Resumen — solo resume…») un modelo de 9B la copiaba al encabezado.
+    headings = []
+    rules_lines = []
     for section in paper_type_rules.written_sections(paper_type):
-        line = f"## {paper_type_rules.title(section, language)} — {rules[section.origin]}"
+        name = paper_type_rules.title(section, language)
+        headings.append(f"## {name}")
+        rule = rules[section.origin]
         if section.measurements and measurements is not None:
             if measurements:
-                line += (" (OPCIONAL: inclúyela en este lugar con un párrafo breve que presente las tablas "
+                rule += ("; OPCIONAL: inclúyela en este lugar con un párrafo breve que presente las tablas "
                          "de mediciones del autor; la plataforma inserta las tablas, no las copies ni "
-                         "repitas sus cifras)" if es else
-                         " (OPTIONAL: include it here with a short paragraph introducing the author's "
+                         "repitas sus cifras" if es else
+                         "; OPTIONAL: include it here with a short paragraph introducing the author's "
                          "measurement tables; the platform inserts the tables, do not copy them or "
-                         "repeat their figures)")
+                         "repeat their figures")
             else:
-                line += (" (NO la escribas: el autor no aportó mediciones)" if es else
-                         " (do NOT write it: the author gave no measurements)")
+                rule = ("NO la escribas: el autor no aportó mediciones; no dejes ni el encabezado ni un "
+                        "comentario sobre su omisión" if es else
+                        "do NOT write it: the author gave no measurements; leave out the heading and any "
+                        "comment about its omission")
         elif section.optional:
-            line += (" (OPCIONAL: inclúyela en este lugar solo si el material del autor aporta datos "
-                     "para ella; si no, omítela)" if es else
-                     " (OPTIONAL: include it here only if the author material has data for it; "
-                     "otherwise omit it)")
-        lines.append(line)
+            rule += ("; OPCIONAL: inclúyela solo si el material del autor aporta datos para ella; si no, "
+                     "omítela por completo, sin encabezado ni comentario" if es else
+                     "; OPTIONAL: include it only if the author material has data for it; otherwise "
+                     "omit it entirely, with no heading and no comment")
+        rules_lines.append(f"- {name}: {rule}")
     forbidden = ", ".join(
         dict.fromkeys(t for f in paper_type.forbidden_sections for ts in f.titles.values() for t in ts))
     if es:
         block = (
             f"\n\n### TIPO DE PAPER: {paper_type.name}\n"
-            "Escribe exactamente estas secciones, en este orden, cada una con su encabezado `## ` "
-            "(lo que sigue al guion es la regla de la sección, no parte del título):\n"
-            + "\n".join(lines)
+            "Escribe exactamente estas secciones, en este orden. Cada encabezado `## ` se copia LITERAL, "
+            "con ese título y nada más (ni guiones, ni paréntesis, ni reglas):\n"
+            + "\n".join(headings)
+            + "\n\nREGLAS DE CADA SECCIÓN (son instrucciones para ti: nunca las copies al título ni "
+            "al texto):\n"
+            + "\n".join(rules_lines)
             + "\nNo escribas la sección de referencias: la añade el sistema."
         )
         if forbidden:
@@ -211,9 +221,12 @@ def _type_block(paper_type, language: str, measurements: Optional[bool] = None) 
     else:
         block = (
             f"\n\n### PAPER TYPE: {paper_type.name}\n"
-            "Write exactly these sections, in this order, each with its own `## ` heading "
-            "(what follows the dash is the rule of the section, not part of the title):\n"
-            + "\n".join(lines)
+            "Write exactly these sections, in this order. Copy each `## ` heading LITERALLY, with that "
+            "title and nothing else (no dashes, no parentheses, no rules):\n"
+            + "\n".join(headings)
+            + "\n\nRULES FOR EACH SECTION (instructions for you: never copy them into a title or "
+            "into the text):\n"
+            + "\n".join(rules_lines)
             + "\nDo not write the references section: the system adds it."
         )
         if forbidden:
@@ -742,6 +755,15 @@ async def run_redactor(state: Dict[str, Any]) -> Dict[str, Any]:
                 logger.warning("Word-count expansion attempt failed: %s", expand_err)
                 log(f"⚠️ No se pudo expandir: {expand_err}", "warning")
 
+        # #888: los títulos exactos de la plantilla y sin metacomentarios, antes de la compuerta.
+        title_fixes: Dict[str, Any] = {"renamed": [], "omitted": []}
+        if paper_type is not None:
+            draft_text, title_fixes = paper_type_rules.normalize_sections(draft_text, paper_type, language)
+            for antes, despues in title_fixes["renamed"]:
+                log(f"🧹 Título de sección normalizado: «{antes}» → «{despues}» (se había copiado la regla al título).", "warning")
+            for sec in title_fixes["omitted"]:
+                log(f"🧹 Se omitió la sección opcional «{sec}»: el modelo la escribió sin material o con un metacomentario.", "warning")
+
         # T23.1: lee las citas [F#] del borrador contra el mapa. No persiste (T23.2) ni
         # juzga (T23.3): deja en el estado el contrato que esos pasos consumen.
         leidas = citas.extract_citations(draft_text, citation_map)
@@ -753,6 +775,7 @@ async def run_redactor(state: Dict[str, Any]) -> Dict[str, Any]:
         comprobacion: Dict[str, Any] = {
             "citable_fragments": citables, "retried": False, "no_citations": False,
             "author_year": list(leidas["author_year"]),
+            "title_fixes": title_fixes,
         }
         if citables and not leidas["valid_citations"]:
             log("⚠️ El borrador no cita ningún fragmento con [F#]"

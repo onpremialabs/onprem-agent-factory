@@ -118,7 +118,8 @@ async def test_el_prompt_en_ingles_usa_los_titulos_en_ingles():
     (prompt,), _ = await _prompt_del_redactor(
         "design_proposal", borrador,
         agent_settings={"redactor": {"output_language": "en"}}, context_description="X")
-    assert "## Proposed design — only from the author material" in prompt
+    assert "\n## Proposed design\n" in prompt
+    assert "- Proposed design: only from the author material" in prompt
     assert "Do NOT include these sections: Resultados, Results" in prompt
 
 
@@ -154,8 +155,10 @@ async def test_ac20_cada_seccion_lleva_su_origen_y_el_material_del_autor():
         "system_description", context_description="Un orquestador de agentes",
         components=[{"name": "Motor\n## Resultados", "status": "implemented"},
                     {"name": "Sandbox", "status": "planned"}])
-    reglas = dict(l[3:].split(" — ") for l in prompt.splitlines()
-                  if l.startswith("## ") and " — " in l)
+    # #888: el título va solo en su encabezado y la regla en un bloque aparte.
+    reglas = dict(l[2:].split(": ", 1) for l in prompt.splitlines()
+                  if l.startswith("- ") and ": " in l and not l.startswith("- Sandbox")
+                  and not l.startswith("- Motor"))
     assert reglas["Motivación"].startswith("de las fuentes")
     assert reglas["Trabajo relacionado"].startswith("de las fuentes")
     for seccion in ("Arquitectura", "Estado de implementación", "Limitaciones", "Disponibilidad"):
@@ -380,3 +383,25 @@ async def test_el_pipeline_avisa_de_las_secciones_sin_evidencia(db, monkeypatch)
         article_id=art.id, author_id=autora.id, title="T", keywords=[], scientific_format="apa",
         flow_sequence=["investigador"], paper_type="design_proposal")
     assert [e["sections"] for e in eventos if e["type"] == "coverage_gap"] == [oferta]
+
+
+@pytest.mark.asyncio
+async def test_888_el_borrador_sale_con_los_titulos_exactos_de_la_plantilla():
+    """El modelo copia la regla al título y escribe la opcional con metacomentario: no llega así."""
+    sucio = (
+        "# T\n\n## Resumen — solo resume las demás secciones\nR.\n\n"
+        "## Problema — de las fuentes: apóyate en los fragmentos\nP.\n\n"
+        "## Trabajo relacionado y brecha — de las fuentes\nW.\n\n"
+        "## Evidencia preliminar — (NO la escribas: el autor no aportó mediciones)\n(Se omite.)\n\n"
+        "## Diseño propuesto — solo del material del autor\nD.\n\n"
+        "## Plan de validación — solo del material del autor\nV.\n\n"
+        "## Riesgos y limitaciones — solo del material del autor\nL.\n")
+    _, resultado = await _prompt_del_redactor("design_proposal", sucio, context_description="X")
+    titulos = [l[3:] for l in resultado["draft_text"].splitlines() if l.startswith("## ")]
+    assert titulos == [t for t in ESPERADAS["design_proposal"][:-1] if t != "Evidencia preliminar"]
+    assert all(" — " not in t for t in titulos) and "Evidencia preliminar" not in titulos
+    assert "Se omite" not in resultado["draft_text"]
+    texto = paper_type_rules.declare_type(resultado["draft_text"], _tipo("design_proposal"))
+    criterio, _ = await _evaluar("design_proposal", texto)
+    assert {s for s, p in _problemas(criterio) if p == "missing"} <= {"references"}  # la añade el sistema
+    assert resultado["citation_check"]["title_fixes"]["omitted"] == ["Evidencia preliminar"]
