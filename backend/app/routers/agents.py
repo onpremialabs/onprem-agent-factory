@@ -1130,7 +1130,8 @@ async def run_agent_pipeline(
         raise HTTPException(status_code=exc.status, detail=exc.detail)
     # SPEC-033/AC1: un proyecto con catálogo de guías de reporte no lanza sin la ficha del estudio.
     # Una reanudación continúa una ejecución que ya la pasó.
-    if not resume:
+    # Un tipo de paper sin datos empíricos (`requires_brief: false`) no tiene ficha que completar.
+    if not resume and paper.requires_brief:
         try:
             study_brief.require_for_run(article, paquete.reporting_guides)
         except study_brief.BriefError as exc:

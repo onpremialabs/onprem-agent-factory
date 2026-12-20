@@ -218,3 +218,42 @@ async def test_log_aislamiento_permisos_borrado_y_publicado(db):
         await s.commit()
     assert (await _subir(autora, proy, art, "l.csv", b"a\n2\n")).status_code == 409
     assert (await _llamar(autora, proy, art, "DELETE", "/results")).status_code == 409
+
+
+# --- #908: el brief depende del tipo de paper -------------------------------
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("tipo,extra", [
+    ("design_proposal", {}),
+    ("system_description", {"components": [{"name": "Motor", "status": "implemented"}]}),
+])
+async def test_tipos_sin_datos_empiricos_se_lanzan_sin_ficha(db, lanzados, rag, tipo, extra):
+    autora, proy, art = await _entorno(study_brief=None)
+    r = await _run(autora, proy, art, paper_type=tipo, context_description="Lo que se propone", **extra)
+    assert r.status_code == 200, r.text
+
+
+@pytest.mark.asyncio
+async def test_el_tipo_empirico_sigue_exigiendo_la_ficha(db, lanzados, rag):
+    autora, proy, art = await _entorno(study_brief=None)
+    for body in ({}, {"paper_type": "empirical"}):
+        r = await _run(autora, proy, art, **body)
+        assert r.status_code == 422 and r.json()["detail"]["code"] == "brief_required", r.text
+        assert "ficha del estudio" in r.json()["detail"]["message"]
+
+
+@pytest.mark.asyncio
+async def test_un_articulo_guardado_como_propuesta_se_relanza_sin_ficha(db, lanzados, rag):
+    autora, proy, art = await _entorno(study_brief=None, paper_type="design_proposal",
+                                       run_description="Guardada")
+    assert (await _run(autora, proy, art)).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_el_catalogo_dice_que_tipos_de_paper_exigen_ficha(db):
+    autora, proy, art = await _entorno()
+    async with _nuevo_cliente() as ac:
+        h = _cabeceras(await _token(ac, autora.email), proy.id)
+        c = (await ac.get("/api/v1/articles/brief/catalog", headers=h)).json()
+    exige = {t["id"]: t["brief_required"] for t in c["paper_types"]}
+    assert exige == {"empirical": True, "design_proposal": False, "system_description": False}

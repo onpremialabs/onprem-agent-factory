@@ -44,6 +44,8 @@ class RunPaper:
     type_changed: bool
     description: str
     components: List[Dict[str, str]]
+    #: `False` si el tipo declara `requires_brief: false` (SPEC-033): el lanzamiento no exige ficha.
+    requires_brief: bool = True
 
     def writer_missing(
         self, sequence: Sequence[str], writers: Sequence[str], body: Optional[str],
@@ -132,7 +134,8 @@ def resolve(article: Any, types: Optional[PaperTypes], req: Any, resume: bool) -
     if too_many is not None:
         raise PaperRunError(422, too_many[0], too_many[1])
 
-    return RunPaper(effective, new_stored, changed, description, components)
+    return RunPaper(effective, new_stored, changed, description, components,
+                    requires_brief=declared.requires_brief if declared is not None else True)
 
 
 def catalog(types: Optional[PaperTypes]) -> Dict[str, Any]:

@@ -7,7 +7,8 @@ guía que no aplica a ese tipo, se rechaza con un 422 de código estable. Los í
 elegida se guardan en la ficha (`guide_items`, refs `<guía>:<sección>`), calculados aquí y nunca
 recibidos del cliente.
 
-Un proyecto sin catálogo no tiene brief: no exige ficha para lanzar ni admite guardarla
+Un tipo de paper que declara `requires_brief: false` tampoco exige la ficha para lanzar (la decide
+`paper_run.resolve`; aquí solo se publica en el catálogo). Un proyecto sin catálogo no tiene brief: no exige ficha para lanzar ni admite guardarla
 (Publicaciones sigue como estaba). La ficha solo se exige al **lanzar**, no al reanudar.
 """
 from __future__ import annotations
@@ -50,11 +51,17 @@ def _text(value: Any, field: str, limit: int, required: bool) -> Optional[str]:
     return value
 
 
-def catalog(guides: Iterable[ReportingGuide]) -> Dict[str, Any]:
-    """Lo que la interfaz ofrece: tipos de estudio y, por cada uno, sus guías aplicables."""
+def catalog(guides: Iterable[ReportingGuide], paper_types: Any = None) -> Dict[str, Any]:
+    """Lo que la interfaz ofrece: tipos de estudio y, por cada uno, sus guías aplicables.
+
+    `paper_types` (SPEC-046) añade `brief_required` por tipo de paper: los tipos sin datos empíricos
+    no exigen ficha (`requires_brief: false` en la plantilla). Sin tipos declarados, la lista va vacía.
+    """
     guides = tuple(guides)
     return {
         "enabled": bool(guides),
+        "paper_types": [{"id": t.id, "brief_required": t.requires_brief}
+                        for t in (paper_types.types if paper_types is not None else ())],
         "study_types": [
             {"id": t, "guides": [{"id": g.id, "name": g.name, "reference": g.reference}
                                  for g in guides_for_study_type(guides, t)]}

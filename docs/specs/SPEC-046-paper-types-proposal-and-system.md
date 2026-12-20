@@ -164,6 +164,9 @@ OPAAS (versión 0.4.0 implementada más una arquitectura propuesta):
   `origin` es `literature`, `author`, `summary` o `bibliography`; cada sección `literature` tiene
   al menos una sub-pregunta con `{titulo}`; las secciones opcionales se marcan con `optional` y
   ocupan su lugar en la lista. El bloque exige `gate.structure` con títulos.
+  `requires_brief: false` (#908; opcional, no en el tipo por defecto, que siempre exige la ficha de
+  SPEC-033) exime al tipo de la ficha del estudio: `design_proposal` y `system_description` no tienen
+  datos empíricos, luego ni tipo de estudio ni guía de reporte que elegir.
   `requires_components: true` (T34.2; opcional, no en el tipo por defecto) marca los tipos que no
   se ejecutan sin lista de componentes.
 - **Datos.** Columna `articles.paper_type` (nula = tipo por defecto), descripción de la ejecución

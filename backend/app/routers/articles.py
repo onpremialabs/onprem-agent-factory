@@ -1529,7 +1529,7 @@ async def get_brief_catalog(
     from app.platform import study_brief
 
     paquete = pipeline_templates.package(await slug_for_project(session, project.project_id))
-    return study_brief.catalog(paquete.reporting_guides)
+    return study_brief.catalog(paquete.reporting_guides, paquete.paper_types)
 
 
 @router.get("/{article_id}/brief")
