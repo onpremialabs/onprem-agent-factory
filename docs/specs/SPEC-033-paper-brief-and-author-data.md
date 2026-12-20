@@ -47,7 +47,9 @@ comprobar que una cita existe, pero no que una cifra sea cierta.
 
 - [ ] **AC1** — *Given* un artículo nuevo *When* se abre el modal de ejecución
   *Then* exige la ficha (tipo de estudio, guía de reporte y pregunta) y no permite
-  lanzar sin ella; la ficha se persiste con el artículo.
+  lanzar sin ella; la ficha se persiste con el artículo. Excepción (#908): un tipo de paper sin
+  datos empíricos (SPEC-046) que declara `requires_brief: false` en `template.yaml` no exige ficha ni
+  guía de reporte para lanzar; `GET /articles/brief/catalog` lo publica en `paper_types[].brief_required`.
 - [ ] **AC2** — *Given* un catálogo de guías de reporte como **dato del proyecto**
   (`template.yaml`) *When* el autor elige un tipo de estudio *Then* se le ofrecen
   solo las guías aplicables y sus ítems quedan asociados al artículo.

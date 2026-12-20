@@ -65,7 +65,8 @@ _KEYS_TYPE_REQUIRED = (
     "id", "name", "sections", "forbidden_sections", "subqueries",
     "writer_instructions", "review_criteria",
 )
-_KEYS_TYPE = _KEYS_TYPE_REQUIRED + ("min_sources", "requires_components", "unsourced_figures")
+_KEYS_TYPE = _KEYS_TYPE_REQUIRED + ("min_sources", "requires_components", "unsourced_figures",
+                              "requires_brief")
 _KEYS_SECTION = ("id", "titles", "origin", "optional", "measurements")
 _KEYS_FORBIDDEN = ("id", "titles")
 _KEYS_SUBQUERY = ("section", "question")
@@ -116,6 +117,10 @@ class PaperType:
     #: la compuerta bloquea cada cifra del cuerpo que no venga del material del autor ni de una
     #: fuente citada (AC17). Apagado por defecto: un tipo que no lo declara no cambia.
     unsourced_figures: bool = False
+    #: la ficha del estudio (SPEC-033) es obligatoria para lanzar. Un tipo sin datos empíricos
+    #: (propuesta de diseño, descripción de sistema) no tiene tipo de estudio ni guía de reporte
+    #: que elegir y declara `requires_brief: false`. El tipo por defecto la exige siempre.
+    requires_brief: bool = True
 
 
 @dataclass(frozen=True)
@@ -301,6 +306,8 @@ def _full_type(raw: dict, type_id: str, where: str) -> PaperType:
     _require(isinstance(requires_components, bool), f"'{where}.requires_components' debe ser true o false")
     unsourced_figures = raw.get("unsourced_figures", False)
     _require(isinstance(unsourced_figures, bool), f"'{where}.unsourced_figures' debe ser true o false")
+    requires_brief = raw.get("requires_brief", True)
+    _require(isinstance(requires_brief, bool), f"'{where}.requires_brief' debe ser true o false")
     return PaperType(
         id=type_id,
         name=_text(raw["name"], f"{where}.name"),
@@ -314,6 +321,7 @@ def _full_type(raw: dict, type_id: str, where: str) -> PaperType:
         min_sources=_min_sources(raw.get("min_sources"), f"{where}.min_sources"),
         requires_components=requires_components,
         unsourced_figures=unsourced_figures,
+        requires_brief=requires_brief,
     )
 
 

@@ -98,6 +98,32 @@ def test_un_tipo_puede_no_prohibir_ninguna_seccion(tmp_path):
     assert _cargar(tmp_path, bloque).paper_types.get("proposal").forbidden_sections == ()
 
 
+def test_requires_brief_es_true_por_defecto_y_se_puede_apagar(tmp_path):
+    bloque = _bloque()
+    tipos = _cargar(tmp_path / "a", bloque).paper_types
+    assert tipos.get("proposal").requires_brief is True and tipos.get().requires_brief is True
+    bloque["types"][1]["requires_brief"] = False
+    assert _cargar(tmp_path / "b", bloque).paper_types.get("proposal").requires_brief is False
+
+
+def test_requires_brief_debe_ser_booleano(tmp_path):
+    bloque = _bloque()
+    bloque["types"][1]["requires_brief"] = "no"
+    _falla(tmp_path, bloque, "requires_brief")
+
+
+def test_el_tipo_por_defecto_no_puede_declarar_requires_brief(tmp_path):
+    bloque = _bloque()
+    bloque["types"][0]["requires_brief"] = False
+    _falla(tmp_path, bloque, "requires_brief")
+
+
+def test_paper_cientifico_solo_exime_de_ficha_a_los_tipos_sin_datos_empiricos():
+    tipos = loader.load("paper-cientifico").paper_types
+    assert {t.id: t.requires_brief for t in tipos.types} == {
+        "empirical": True, "design_proposal": False, "system_description": False}
+
+
 def test_un_tipo_no_declarado_es_key_error(tmp_path):
     with pytest.raises(KeyError):
         _cargar(tmp_path, _bloque()).paper_types.get("review")

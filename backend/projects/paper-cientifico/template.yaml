@@ -284,6 +284,9 @@ paper_types:
 
     - id: design_proposal
       name: Propuesta de diseño
+      # Sin datos empíricos: no hay tipo de estudio ni guía de reporte que elegir, así que no se
+      # exige la ficha del estudio para lanzar (SPEC-033/AC1, #908).
+      requires_brief: false
       # La compuerta bloquea cada cifra que no venga de la propuesta, la descripción, los
       # componentes, las tablas confirmadas o el fragmento citado (SPEC-046/AC17).
       unsourced_figures: true
@@ -338,6 +341,7 @@ paper_types:
 
     - id: system_description
       name: Descripción de sistema
+      requires_brief: false
       requires_components: true
       unsourced_figures: true
       sections:
