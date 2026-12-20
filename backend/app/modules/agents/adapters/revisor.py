@@ -191,6 +191,16 @@ async def run_revisor(state: Dict[str, Any]) -> Dict[str, Any]:
             "cita cada afirmación sustantiva con [F#]."
         ]
 
+    # #888: un título con texto añadido (la regla de la sección copiada) rompe la estructura que
+    # exige la compuerta. Determinista: no depende de que el modelo lo vea.
+    tipo_revisado = paper_type_rules.type_of_state(state)
+    titulos_mal = paper_type_rules.title_issues(draft_text, tipo_revisado) if tipo_revisado is not None else []
+    if titulos_mal and review_status == REVIEW_OK:
+        feedback = list(feedback) + [
+            f"El título de la sección «{t}» no coincide con el de la plantilla del tipo: usa solo el "
+            "título, sin guiones ni reglas añadidas." for t in titulos_mal
+        ]
+
     if review_status != REVIEW_OK:
         logger.error("Revisor: revisión no verificada — %s", motivo)
         approval_score = 0

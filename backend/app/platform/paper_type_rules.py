@@ -124,3 +124,94 @@ def review_frame(paper_type: PaperType) -> str:
             "and do not ask for experiments, measurements or statistics that the author did not give."
         )
     return text
+
+
+# ── Títulos exactos (#888) ────────────────────────────────────────────────────
+# Un modelo pequeño copia la regla de la sección al encabezado («## Resumen — solo resume…») o
+# escribe una sección opcional sin material con un metacomentario. El prompt ya separa título y
+# regla, pero no se depende de él: esto lo corrige de forma determinista antes de la compuerta.
+
+_H2 = re.compile(r"^ {0,3}##(?!#)\s+(.*?)\s*#*\s*$")
+_ANY_H1_H2 = re.compile(r"^ {0,3}#{1,2}(?!#)\s")
+_ADDED = re.compile(r"^\s*(?:[—–:;,.(\[]|-(?:\s|-))")
+_META = re.compile(
+    r"no la escribas|do not write|do not include|se omite|omitid|omitted|\bomit|omítela|"
+    r"no se (?:escribe|incluye|aplica)|seg[uú]n las instrucciones|as per (?:the )?instructions|"
+    r"per the instructions|not written|no aport|did not (?:provide|give)|no data", re.IGNORECASE)
+_META_MAX_WORDS = 80
+
+
+def _bare(text: str) -> str:
+    return " ".join(text.replace("*", "").replace("_", " ").split()).rstrip(":").casefold()
+
+
+def _aliases(paper_type: PaperType):
+    """(alias normalizado, alias tal como se declara, sección), del más largo al más corto."""
+    found = [(_bare(t), t, s) for s in paper_type.sections for ts in s.titles.values() for t in ts]
+    return sorted(found, key=lambda a: -len(a[0]))
+
+
+def _match_heading(heading: str, aliases):
+    """`(sección, alias, texto_añadido)`; `texto_añadido` vacío si el título es exacto. `None` si no es del tipo."""
+    clean = " ".join(heading.replace("**", "").split())
+    low = clean.casefold()
+    for norm, original, section in aliases:
+        if _bare(clean) == norm:
+            return section, original, ""
+        if low.startswith(norm) and _ADDED.match(clean[len(norm):]):
+            return section, original, clean[len(norm):].strip()
+    return None
+
+
+def title_issues(text: str, paper_type: PaperType) -> List[str]:
+    """Encabezados que empiezan por un título del tipo pero llevan texto añadido."""
+    aliases = _aliases(paper_type)
+    issues = []
+    for line in (text or "").split("\n"):
+        m = _H2.match(line)
+        if m:
+            hit = _match_heading(m.group(1), aliases)
+            if hit and hit[2]:
+                issues.append(m.group(1).strip())
+    return issues
+
+
+def normalize_sections(text: str, paper_type: PaperType, language: str = "es"):
+    """Deja los títulos como los declara la plantilla y quita las opcionales sin material.
+
+    Devuelve `(texto, {"renamed": [(antes, después)], "omitted": [título]})`. Solo toca encabezados
+    `##` que *empiezan* por el título de una sección del tipo seguido de un separador (« — …»,
+    « (…)», «: …»): «Resumen ejecutivo» no se toca.
+    """
+    aliases = _aliases(paper_type)
+    lines = (text or "").split("\n")
+    renamed: List[Any] = []
+    omitted: List[str] = []
+    out: List[str] = []
+    i = 0
+    while i < len(lines):
+        m = _H2.match(lines[i])
+        hit = _match_heading(m.group(1), aliases) if m else None
+        if not hit:
+            out.append(lines[i])
+            i += 1
+            continue
+        section, alias, added = hit
+        end = next((j for j in range(i + 1, len(lines)) if _ANY_H1_H2.match(lines[j])), len(lines))
+        body = "\n".join(lines[i + 1:end]).strip()
+        if section.optional and (
+                (added and _META.search(added))
+                or not body
+                or (len(body.split()) <= _META_MAX_WORDS and _META.search(body))):
+            omitted.append(title(section, language))
+            i = end
+            continue
+        if added:
+            declared = [t for t in section.titles.get(language, ()) if _bare(t) == _bare(alias)]
+            name = declared[0] if declared else title(section, language)
+            renamed.append((m.group(1).strip(), name))
+            out.append(f"## {name}")
+        else:
+            out.append(lines[i])
+        i += 1
+    return "\n".join(out), {"renamed": renamed, "omitted": omitted}
