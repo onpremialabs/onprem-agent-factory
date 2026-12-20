@@ -11,7 +11,7 @@
 `AgentEditorModal.jsx` convertía `model: null` en `llama3.2:1b` al abrir y al crear. Además la BD no admitía NULL (`agent_profiles.model` NOT NULL, `AgentProfileResponse.model: str`) y la siembra reemplazaba `model: null` de los `.agent.md` por `llama3.2:1b`: el criterio «el backend acepta null» no se cumplía en realidad.
 
 ### Qué se hizo y por qué
-- Migración `0027_agent_profile_model_nullable` + modelo ORM/DTO: `model` admite NULL («sin modelo propio»; la cascada ya lo trata como sin valor).
+- Migración `0027_agent_model_nullable` + modelo ORM/DTO: `model` admite NULL («sin modelo propio»; la cascada ya lo trata como sin valor).
 - Siembra: conserva `model: null` explícito del `.agent.md`; sin clave sigue en `llama3.2:1b`.
 - `POST /claude-defs`: sin modelo -> NULL, en vez de `llama3.2:1b`.
 - `GET /agents/models` devuelve `recommended` (`RECOMMENDED_MODELS` en `platform/llm.py`: `qwen3.5:9b` en Ollama; en OpenAI el default del proveedor) para no duplicarlo en el JSX.

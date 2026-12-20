@@ -3,13 +3,13 @@
 Los `.agent.md` de publicador/orquestador declaran `model: null` y el editor ya puede guardarlo;
 NULL se resuelve por la cascada (.agent.md -> default del proveedor). Las filas previas no cambian.
 
-Revision ID: 0027_agent_profile_model_nullable
+Revision ID: 0027_agent_model_nullable
 Revises: 0026_brief_resultados
 """
 import sqlalchemy as sa
 from alembic import op
 
-revision = "0027_agent_profile_model_nullable"
+revision = "0027_agent_model_nullable"
 down_revision = "0026_brief_resultados"
 branch_labels = None
 depends_on = None
