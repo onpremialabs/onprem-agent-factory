@@ -41,7 +41,7 @@ function ModelSelector({ value, onChange, models }) {
         aria-haspopup="listbox"
         aria-expanded={open}
       >
-        <span>{value || t('agentEditor.model.select')}</span>
+        <span>{value || t('agentEditor.model.providerDefault')}</span>
         <ChevronDown size={14} style={{ flexShrink: 0, color: 'var(--text-muted)' }} />
       </button>
 
@@ -56,6 +56,21 @@ function ModelSelector({ value, onChange, models }) {
             boxShadow: '0 8px 24px rgba(0,0,0,0.3)',
           }}
         >
+          <li
+            role="option"
+            aria-selected={!value}
+            onClick={() => {
+              onChange(null);
+              setOpen(false);
+            }}
+            style={{
+              padding: '7px 14px', cursor: 'pointer', fontSize: 'var(--font-size-sm)',
+              background: !value ? 'var(--bg-overlay)' : 'transparent',
+              color: !value ? 'var(--brand-primary)' : 'var(--text-primary)',
+            }}
+          >
+            {t('agentEditor.model.providerDefault')}
+          </li>
           {models.map((modelName) => (
             <li
               key={modelName}
@@ -433,7 +448,7 @@ export function AgentEditorModal({ agent, isBuiltin, models, onClose, onSaved, o
       try { agentTools = JSON.parse(agentTools); } catch { agentTools = []; }
     }
     return {
-      model: agent.model || 'llama3.2:1b',
+      model: agent.model || null, // null = sin modelo propio (#911)
       temperature: agent.temperature ?? 0.7,
       prompt_template: agent.prompt_template || '',
       rag_enabled: agent.rag_enabled ?? false,
@@ -826,8 +841,9 @@ export function AgentCreateModal({ builtInIds, onClose, onCreate }) {
   const { t } = useTranslation();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [model, setModel] = useState('llama3.2:1b');
-  const [models, setModels] = useState(['llama3.2:1b']);
+  const [model, setModel] = useState(null);
+  const modelTouched = useRef(false);
+  const [models, setModels] = useState([]);
   const [ragEnabled, setRagEnabled] = useState(false);
   const [ragCollection, setRagCollection] = useState('rag_docs');
   const [ragChunkSize, setRagChunkSize] = useState(500);
@@ -838,7 +854,11 @@ export function AgentCreateModal({ builtInIds, onClose, onCreate }) {
   useEffect(() => {
     // mejor-esfuerzo: la lista de modelos es un desplegable de ayuda; si no
     // llega, queda el valor por defecto y el editor sigue siendo usable.
-    agentsApi.getModels().then((response) => setModels(response.models || ['llama3.2:1b'])).catch(() => {});
+    // El modelo recomendado lo da el backend (#909); no se duplica aquí.
+    agentsApi.getModels().then((response) => {
+      setModels(response.models || []);
+      if (!modelTouched.current && response.recommended) setModel(response.recommended);
+    }).catch(() => {});
   }, []);
 
   const validateName = (value) => {
@@ -909,7 +929,7 @@ export function AgentCreateModal({ builtInIds, onClose, onCreate }) {
           </div>
           <div className="input-group">
             <label className="input-label">{t('agentEditor.create.defaultModel')}</label>
-            <ModelSelector value={model} onChange={setModel} models={models} />
+            <ModelSelector value={model} onChange={(value) => { modelTouched.current = true; setModel(value); }} models={models} />
           </div>
           <div
             role="switch"

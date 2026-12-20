@@ -1,5 +1,6 @@
 """Agent profile ORM model and DTO (project-scoped)."""
 from datetime import datetime
+from typing import Optional
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, field_validator
@@ -17,7 +18,8 @@ class AgentProfileModel(Base):
     slug = Column(String(64), nullable=False)
     name = Column(String(255), nullable=False)
     content = Column(Text, default="", nullable=False)
-    model = Column(String(128), default="llama3.2:1b", nullable=False)
+    # NULL = «sin modelo propio»: se resuelve por la cascada (.agent.md -> default del proveedor).
+    model = Column(String(128), nullable=True)
     temperature = Column(Float, default=0.7, nullable=False)
     rag_enabled = Column(Boolean, default=False, nullable=False)
     graph_rag_enabled = Column(Boolean, default=False, nullable=False)
@@ -51,7 +53,7 @@ class AgentProfileResponse(BaseModel):
     slug: str
     name: str
     content: str
-    model: str
+    model: Optional[str] = None
     temperature: float
     rag_enabled: bool
     graph_rag_enabled: bool
