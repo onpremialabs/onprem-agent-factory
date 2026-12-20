@@ -146,6 +146,11 @@ async def _retry_stream(
             attempt += 1
 
 
+# Modelo recomendado para un agente nuevo (#909/#911). Fuente de la interfaz: el editor lo
+# lee de `GET /agents/models` y no lo duplica. Las tablas por agente viven en los `.agent.md`.
+RECOMMENDED_MODELS = {"ollama": "qwen3.5:9b"}
+
+
 def get_default_model() -> str:
     """Return the default model name for the currently configured LLM provider.
 

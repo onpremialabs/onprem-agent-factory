@@ -64,7 +64,8 @@ def _agents_from_template(slug: str) -> list[dict]:
             "slug": spec.name,
             "name": spec.name.replace("-", " ").title(),
             "content": contenido,
-            "model": frontmatter.get("model") or "llama3.2:1b",
+            # `model: null` explícito se conserva: «sin modelo propio» (#911).
+            "model": frontmatter.get("model") if "model" in frontmatter else "llama3.2:1b",
             "temperature": float(frontmatter.get("temperature") or 0.7),
             "rag_enabled": bool(frontmatter.get("rag_enabled", True)),
             "rag_collection": frontmatter.get("rag_collection") or "rag_docs",

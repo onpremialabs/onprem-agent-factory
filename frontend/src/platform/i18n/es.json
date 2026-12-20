@@ -821,7 +821,7 @@
       "rag": "RAG"
     },
     "model": {
-      "select": "Selecciona modelo",
+      "providerDefault": "Por defecto del proveedor (sin modelo propio)",
       "other": "Otro modelo...",
       "customAria": "Nombre de modelo personalizado"
     },

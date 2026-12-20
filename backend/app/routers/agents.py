@@ -34,6 +34,7 @@ from app.models import (
 )
 from app.core.database import get_session
 from app.platform.bus import get_bus
+from app.platform.llm import RECOMMENDED_MODELS, get_default_model
 from app.platform.audit import AuditAction, record_audit
 from app.routers.auth import get_current_user, require_redactor
 from app.core.config import settings
@@ -770,7 +771,8 @@ async def create_claude_agent_definition(
         slug=slug,
         name=slug.replace("-", " ").title(),
         content=body,
-        model=payload.get("model", "llama3.2:1b"),
+        # Sin clave o `null` = sin modelo propio (cascada del proveedor), #911.
+        model=(payload.get("model") or None),
         temperature=float(payload.get("temperature", 0.7)),
         rag_enabled=bool(payload.get("rag_enabled", False)),
         rag_collection=payload.get("rag_collection", "rag_docs"),
@@ -828,12 +830,13 @@ async def get_available_models(token_data=Depends(get_current_user)):
                 resp = await client.models.list()
                 await client.close()
                 names = sorted(m.id for m in resp.data)
-                return {"provider": "openai", "models": names}
+                return {"provider": "openai", "models": names, "recommended": get_default_model()}
             except Exception:
                 pass
         return {
             "provider": "openai",
             "models": ["gpt-4o", "gpt-4o-mini", "gpt-4-turbo", "gpt-3.5-turbo"],
+            "recommended": get_default_model(),
         }
 
     # Ollama
@@ -842,10 +845,12 @@ async def get_available_models(token_data=Depends(get_current_user)):
             resp = await client.get("/api/tags")
             if resp.status_code == 200:
                 models = [m["name"] for m in resp.json().get("models", [])]
-                return {"provider": "ollama", "models": models or ["llama3.2:1b"]}
+                return {"provider": "ollama", "models": models or ["llama3.2:1b"],
+                        "recommended": RECOMMENDED_MODELS["ollama"]}
     except Exception:
         pass
-    return {"provider": "ollama", "models": ["llama3.2:1b", "llama3.1", "mistral", "gemma2", "phi3"]}
+    return {"provider": "ollama", "models": ["llama3.2:1b", "llama3.1", "mistral", "gemma2", "phi3"],
+            "recommended": RECOMMENDED_MODELS["ollama"]}
 
 
 @router.post("/{agent_name}/rag/upload")

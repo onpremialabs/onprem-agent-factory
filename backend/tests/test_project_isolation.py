@@ -491,3 +491,49 @@ async def test_la_migracion_mueve_lo_heredado_al_proyecto_del_sistema(db, tmp_pa
     # Idempotente: repetirla no duplica ni falla.
     await migrar.migrar(aplicar=True, borrar_heredado=False)
     assert len(list((almacen / destino).glob("*.json"))) == 1
+
+
+# ── #911: «sin modelo propio» (model: null) ─────────────────────────────────
+
+@pytest.mark.asyncio
+async def test_el_put_de_perfiles_acepta_model_null_y_lo_conserva(db, client):
+    autora = await _usuario("sinmodelo@ejemplo.com")
+    proyecto = await _proyecto("Mío", owner_id=autora.id)
+    perfil = await _perfil(proyecto.id, "publicador", model="qwen3.5:9b")
+
+    async with client as ac:
+        token = await _token(ac, autora.email)
+        resp = await ac.put(
+            f"/api/v1/agents/claude-defs/{perfil.id}",
+            json={"content": '{"model": null, "temperature": 0.3}'},
+            headers=_cabeceras(token, proyecto.id),
+        )
+        assert resp.status_code == 200
+        assert resp.json()["model"] is None
+
+        # Guardar de nuevo sin tocar el modelo (null) no lo reescribe.
+        resp = await ac.put(
+            f"/api/v1/agents/claude-defs/{perfil.id}",
+            json={"content": '{"model": null, "temperature": 0.4}'},
+            headers=_cabeceras(token, proyecto.id),
+        )
+        assert resp.status_code == 200
+
+    async with AsyncSessionLocal() as session:
+        vigente = (await session.execute(
+            select(AgentProfileModel).where(AgentProfileModel.id == perfil.id)
+        )).scalars().first()
+        assert vigente.model is None
+        assert vigente.temperature == 0.4
+
+
+@pytest.mark.asyncio
+async def test_models_expone_el_modelo_recomendado(db, client, monkeypatch):
+    from app.core.config import settings
+    monkeypatch.setattr(settings, "LLM_PROVIDER", "ollama")
+    autora = await _usuario("recomendado@ejemplo.com")
+    async with client as ac:
+        token = await _token(ac, autora.email)
+        resp = await ac.get("/api/v1/agents/models", headers={"Authorization": f"Bearer {token}"})
+    assert resp.status_code == 200
+    assert resp.json()["recommended"] == "qwen3.5:9b"
