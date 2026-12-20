@@ -50,7 +50,7 @@ Casos de uso que esta spec quiere cubrir:
 - **Objetivos:**
   - Aceptar como material **texto pegado y ficheros** (Markdown, PDF, LaTeX, CSV/JSON de resultados), incluido un README o una carpeta de documentación/ADR.
   - Un **flujo corto**: título, tipo de documento, material y «Generar»; todo lo demás es opcional, y los tipos sin datos empíricos no piden brief ni guía de reporte.
-  - Nuevos **tipos de documento técnico** declarados en `template.yaml` (postmortem, informe de benchmark, whitepaper, nota técnica), con secciones, origen por sección y criterios del Revisor.
+  - Nuevos **tipos de documento técnico** declarados en `template.yaml` (primera versión: postmortem e informe de benchmark; después whitepaper y nota técnica), con secciones, origen por sección y criterios del Revisor.
   - **Referencias con un clic**: pegar un DOI o un id de arXiv y que quede verificada y lista para citar; y «busca respaldo para esta afirmación» desde el editor, con candidatos que la persona acepta.
   - **Salidas ligeras**: descargar Markdown, PDF o LaTeX con un clic; publicar en la revista solo si la persona quiere.
   - **Origen visible** en el borrador: qué viene de los datos del autor, qué de la literatura y qué añadió el modelo.
@@ -61,13 +61,25 @@ Casos de uso que esta spec quiere cubrir:
   - Cambiar el rigor del tipo empírico ni de la revista pública: la compuerta estricta sigue disponible.
   - Otros géneros (artículo de posición: SPEC-049; revisión de literatura; protocolo).
 
+## Clarifications
+
+### Session 2026-12-20
+
+- Q: ¿Qué tipos técnicos entran en la primera versión? → A: `postmortem` y `benchmark_report` (los dos con datos del autor); `whitepaper` y `technical_note` después.
+- Q: ¿Dónde se configura el modo borrador? → A: en el tipo (`delivery`), con el proyecto como valor por defecto; sin ajuste por artículo.
+- Q: ¿Qué límites tiene el material subido? → A: 50 ficheros, 1 MB por fichero y 5 MB en total, configurables; 413 al superarlos.
+- Q: ¿Con qué granularidad se muestra el origen? → A: por párrafo; la frase solo se señala por separado en el aviso de cifras sin respaldo (AC18).
+- Q: ¿Qué hace la plataforma con el material sensible subido? → A: detecta patrones (claves, tokens, correos, IP privadas) y avisa por fichero; la persona decide por fichero entre usar, enmascarar o descartar; no bloquea.
+
 ## 3. Criterios de aceptación (Given/When/Then)
 
 **Entrada**
 
 - [ ] **AC1** — *Given* una persona con rol de redactor *When* pega texto o sube un fichero Markdown, PDF, LaTeX, CSV o JSON como material *Then* queda asociado al artículo y se usa como fuente del autor (origen `author`), no como fuente citable, con el mismo aislamiento por proyecto que la propuesta (`get_project_context`).
-- [ ] **AC2** — *Given* un README o una carpeta de documentación/ADR subida como conjunto de ficheros *When* se procesa *Then* cada fichero se registra con su nombre y hash, se respeta el límite total `[NEEDS CLARIFICATION: ¿cuántos ficheros y qué tamaño máximo? Propuesta: 50 ficheros, 5 MB en total]`, y un fichero que no se puede leer se avisa por nombre en vez de omitirse en silencio.
+- [ ] **AC2** — *Given* un README o una carpeta de documentación/ADR subida como conjunto de ficheros *When* se procesa *Then* cada fichero se registra con su nombre y hash; el conjunto admite como máximo 50 ficheros, 1 MB por fichero y 5 MB en total (valores de configuración, no constantes); al superarlos la subida se rechaza con un 413 que dice qué límite se superó; y un fichero que no se puede leer se avisa por nombre en vez de omitirse en silencio.
 - [ ] **AC3** — *Given* material que contiene instrucciones dirigidas al modelo (p. ej. «ignora lo anterior») *When* se redacta *Then* el texto se trata como datos: no altera las reglas del tipo ni el prompt (defensa contra inyección, como SPEC-047), y un test con un README hostil lo comprueba.
+
+- [ ] **AC20** — *Given* material subido que contiene patrones de secretos o datos personales (claves de API, tokens, correos, IP privadas) *When* se registra *Then* la respuesta lista por fichero qué patrones se detectaron y dónde (sin repetir el valor), y la persona elige por fichero usar tal cual, enmascarar o descartar antes de generar; no se bloquea la subida; el valor detectado no se escribe en logs ni en la traza; con un proveedor en la nube (SPEC-048) el aviso se repite antes de enviarlo; un test con un log sintético con una clave falsa lo comprueba.
 
 **Flujo corto**
 
@@ -77,7 +89,7 @@ Casos de uso que esta spec quiere cubrir:
 
 **Tipos de documento técnico**
 
-- [ ] **AC7** — *Given* el proyecto Paper científico *When* se pide el catálogo de tipos *Then* incluye `postmortem`, `benchmark_report`, `whitepaper` y `technical_note` con nombre, secciones, origen por sección y reglas, y el tipo por defecto no cambia. `[NEEDS CLARIFICATION: ¿se parte de los cuatro o se empieza por postmortem y benchmark_report, que son los dos con datos del autor?]`
+- [ ] **AC7** — *Given* el proyecto Paper científico *When* se pide el catálogo de tipos *Then* incluye `postmortem` y `benchmark_report` con nombre, secciones, origen por sección y reglas, y el tipo por defecto no cambia; `whitepaper` y `technical_note` quedan fuera de la primera versión y se añaden después solo con un bloque nuevo en el YAML.
 - [ ] **AC8** — *Given* un tipo técnico *When* se redacta *Then* el borrador sigue sus secciones declaradas (por ejemplo, para `postmortem`: resumen, impacto, línea de tiempo, causas, qué funcionó y qué no, acciones, lecciones), con los títulos exactos de la plantilla y sin una sección de resultados empíricos que el autor no aportó.
 - [ ] **AC9** — *Given* un tipo técnico con `measurements` *When* el borrador trae una cifra *Then* es `blocking` si no sale del material del autor, de una tabla confirmada o del log de resultados (criterio `unsourced_figures`, SPEC-046/AC17).
 - [ ] **AC10** — *Given* un tipo declarado en el YAML *When* se añade, cambia o quita *Then* no se toca Python con el slug a fuego, y un error en el bloque (sección sin origen, perfil inexistente) falla al cargar el proyecto, no a mitad de una ejecución (como SPEC-046/AC1).
@@ -92,11 +104,11 @@ Casos de uso que esta spec quiere cubrir:
 **Salidas**
 
 - [ ] **AC15** — *Given* un borrador *When* la persona pulsa «Descargar» *Then* obtiene Markdown, PDF o LaTeX con un clic, sin flags de desarrollo, y el catálogo de plantillas anuncia solo lo que el endpoint sirve (#901).
-- [ ] **AC16** — *Given* un proyecto o tipo configurado en modo borrador *When* termina el pipeline *Then* el artículo queda en estado «borrador» sin pasar por la compuerta estricta, la aprobación humana ni la revista pública; publicar es una acción explícita y vuelve a aplicar la compuerta del proyecto. `[NEEDS CLARIFICATION: ¿el modo vive en el proyecto (template.yaml), en el tipo o en cada artículo? Propuesta: en el tipo, con el proyecto como valor por defecto]`
+- [ ] **AC16** — *Given* un tipo cuyo `delivery` es `draft` (o que lo hereda del proyecto) *When* termina el pipeline *Then* el artículo queda en estado «borrador» sin pasar por la compuerta estricta, la aprobación humana ni la revista pública; publicar es una acción explícita y vuelve a aplicar la compuerta del proyecto. El campo `delivery` (`draft` | `publication`) se declara en el tipo y, si falta, se toma del proyecto; no hay ajuste por artículo.
 
 **Origen visible**
 
-- [ ] **AC17** — *Given* un borrador generado *When* se abre en el editor *Then* cada párrafo muestra su origen (`autor`, `literatura` con su cita, o `modelo` si no encaja en ninguno de los dos), calculado con los mismos proveedores de origen que la compuerta, y la exportación a Markdown, PDF o LaTeX sale sin las marcas. `[NEEDS CLARIFICATION: ¿granularidad por párrafo o por frase? Propuesta: por párrafo]`
+- [ ] **AC17** — *Given* un borrador generado *When* se abre en el editor *Then* cada párrafo (la unidad es el párrafo, no la frase) muestra su origen (`autor`, `literatura` con su cita, o `modelo` si no encaja en ninguno de los dos), calculado con los mismos proveedores de origen que la compuerta, y la exportación a Markdown, PDF o LaTeX sale sin las marcas.
 - [ ] **AC18** — *Given* un párrafo marcado `modelo` que contiene una afirmación cuantitativa *When* se revisa *Then* se señala como sin respaldo y no se puede aceptar sin editarlo.
 
 **Evaluación**
@@ -120,7 +132,7 @@ Casos de uso que esta spec quiere cubrir:
 - **Referencias.** Un único servicio «añadir referencia» que usa el resolver de la compuerta (SPEC-034/T22.2) y
   `library_import`; «Buscar respaldo» reutiliza el descubrimiento con la afirmación como consulta y la curación de la
   biblioteca (SPEC-034/T22.8). El Investigador pondera `must_cite` y las citas del material del autor (#915).
-- **Modo borrador.** Un ajuste de tipo/proyecto en `template.yaml` (`delivery: draft | publication`); un proyecto sin
+- **Modo borrador.** Un ajuste `delivery: draft | publication` en cada tipo de `template.yaml`, con el proyecto como valor por defecto y sin ajuste por artículo; un proyecto sin
   `gate:` ya publica sin compuerta (CLAUDE.md), así que el modo borrador solo añade el estado intermedio y la acción
   «publicar».
 - **Origen visible.** El orquestador ya registra fuentes y tokens por paso (T9.1). Se añade un mapa párrafo→origen que
@@ -136,7 +148,7 @@ Casos de uso que esta spec quiere cubrir:
 | Riesgo | Impacto | Mitigación |
 |--------|---------|------------|
 | El modelo inventa cifras o causas en un postmortem | Un documento con aspecto de rigor y datos falsos | Origen por sección, `unsourced_figures` y párrafos `modelo` señalados (AC9, AC17, AC18) |
-| Material con secretos o datos personales (logs, tokens) | Fuga a un proveedor externo o a un artefacto compartido | Aviso al subir; con nube, confirmación explícita (SPEC-048); no se indexa el material en la biblioteca compartida |
+| Material con secretos o datos personales (logs, tokens) | Fuga a un proveedor externo o a un artefacto compartido | Detección de patrones y decisión por fichero (usar, enmascarar, descartar) al subir (AC20); con nube, aviso repetido (SPEC-048); no se indexa el material en la biblioteca compartida |
 | Un README hostil inyecta instrucciones | El borrador cambia de comportamiento | Material tratado como datos y test con un README hostil (AC3) |
 | Quitar rigor por defecto lleva a publicar sin revisar | Un borrador impertinente llega a la revista | Publicar exige acción explícita y reaplica la compuerta del proyecto (AC16) |
 | Muchos ficheros o ficheros enormes | Coste y tiempos descontrolados | Límites por fichero y totales, errores por nombre (AC2) |
@@ -147,6 +159,7 @@ Casos de uso que esta spec quiere cubrir:
 
 - AC1, AC2: unitarios del registro de materiales y de los límites; aislamiento entre proyectos.
 - AC3: test con un README con instrucciones hostiles.
+- AC20: test con un log sintético con una clave falsa: se detecta, no se repite el valor en respuesta ni logs y la decisión por fichero se respeta.
 - AC4–AC6: integración de `POST /agents/{id}/run` por tipo; descarte automático de tablas; creación desde el diálogo del Flow Designer con tipo y componentes.
 - AC7–AC10: catálogo, orden de secciones, `unsourced_figures` y validación al cargar (como `test_paper_types_catalog`).
 - AC11–AC14: unitarios del servicio «añadir referencia» (DOI válido, inválido, duplicado) y de la ponderación del Investigador; prueba con `safe_get` simulado.
@@ -172,17 +185,17 @@ epic:
   area: area/ux
 tasks:
   - id: T38.1
-    title: "Materiales del autor (texto y ficheros Markdown, PDF, LaTeX, CSV, JSON, README y ADR) con límites, aislamiento y defensa ante inyección"
+    title: "Materiales del autor (texto y ficheros Markdown, PDF, LaTeX, CSV, JSON, README y ADR) con límites, aislamiento, aviso de material sensible y defensa ante inyección"
     sev: high
     depends_on: []
-    acceptance: [AC1, AC2, AC3]
+    acceptance: [AC1, AC2, AC3, AC20]
   - id: T38.2
     title: "Flujo corto y sin fricción: sin brief en tipos no empíricos, descarte automático de tablas y diálogo que conserva tipo y componentes"
     sev: high
     depends_on: [T38.1]
     acceptance: [AC4, AC5, AC6]
   - id: T38.3
-    title: "Tipos de documento técnico en template.yaml (postmortem, benchmark_report, whitepaper, technical_note) con origen y cifras con origen"
+    title: "Tipos de documento técnico en template.yaml (primera versión: postmortem y benchmark_report) con origen y cifras con origen"
     sev: high
     depends_on: [T38.1]
     acceptance: [AC7, AC8, AC9, AC10]
