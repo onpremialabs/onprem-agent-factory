@@ -45,9 +45,9 @@ export const useArticleStore = create((set, get) => ({
     }
   },
 
-  createArticle: async (title, body = '') => {
+  createArticle: async (title, body = '', extra = {}) => {
     const projectId = getWriteProjectId();
-    const data = await articlesApi.create({ title, body, ...(projectId ? { project_id: projectId } : {}) });
+    const data = await articlesApi.create({ title, body, ...extra, ...(projectId ? { project_id: projectId } : {}) });
     set(s => ({ articles: [data, ...s.articles] }));
     return data;
   },

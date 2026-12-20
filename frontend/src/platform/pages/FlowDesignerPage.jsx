@@ -23,7 +23,7 @@ import { loadLastRun, saveLastRun } from '../lastRun';
 import { agentsApi } from '../api/agents';
 import { flowsApi } from '../api/flows';
 import RunPaperFields from '../components/flow/RunPaperFields';
-import { isCustomType, paperRunProblem, paperRunRequest, selectedType } from '../paperRun';
+import { isCustomType, paperCreateFields, paperRunProblem, paperRunRequest, selectedType } from '../paperRun';
 import toast from 'react-hot-toast';
 import { Trans, translate, useTranslation } from '../i18n';
 
@@ -428,7 +428,8 @@ export default function FlowDesignerPage() {
           await target.rename(existingArticleId, titleValue);
         }
       } else {
-        const creado = await target.create(titleValue);
+        const creado = await target.create(
+          titleValue, paperCreateFields(paperCatalog, runType, runComponents, runDescription));
         articleId = creado.id;
       }
       setShowRunModal(false);
@@ -475,7 +476,7 @@ export default function FlowDesignerPage() {
       });
     } catch (err) {
       console.error('Error al iniciar pipeline', err);
-      toast.error(issueFromError(err) || err?.response?.data?.detail || t('flowDesigner.runError'));
+      toast.error(issueFromError(err) || err?.response?.data?.detail?.message || err?.response?.data?.detail || t('flowDesigner.runError'));
     }
   };
 

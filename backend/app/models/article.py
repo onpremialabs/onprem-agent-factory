@@ -8,6 +8,7 @@ from sqlalchemy import Boolean, Column, String, DateTime, UUID as SA_UUID, Forei
 from sqlalchemy.orm import relationship
 
 from app.core.database import Base
+from app.models.agent_run import MAX_COMPONENTS, RunComponent
 from app.models.enums import ArticleStatus, ScientificFormat
 
 
@@ -73,6 +74,11 @@ class CreateArticleDTO(BaseModel):
     title: str = Field(..., min_length=1, max_length=512)
     body: str = Field(default="")
     project_id: UUID | None = None
+    # #914: lo que se eligió al crear desde «Ejecutar pipeline». Se guarda con el artículo para que
+    # una ejecución rechazada después (p. ej. por la ficha) no lo pierda. Ausente = como antes.
+    paper_type: str | None = None
+    components: list[RunComponent] | None = Field(default=None, max_length=MAX_COMPONENTS)
+    run_description: str | None = None
 
 
 class AuthorDTO(BaseModel):

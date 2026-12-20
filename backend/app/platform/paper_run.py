@@ -135,6 +135,22 @@ def resolve(article: Any, types: Optional[PaperTypes], req: Any, resume: bool) -
     return RunPaper(effective, new_stored, changed, description, components)
 
 
+def for_creation(types: Optional[PaperTypes], paper_type: Optional[str],
+                 components: Optional[Sequence[Any]], description: Optional[str]) -> RunPaper:
+    """Tipo, componentes y descripción al **crear** el artículo (#914). Mismas reglas que `resolve`
+    (tipo declarado, lista exigida, descripción exigida) para que lo rechazado al crear sea lo que
+    se rechazaría al ejecutar, y nada caiga en silencio al tipo por defecto."""
+    from types import SimpleNamespace
+
+    from app.models import ArticleModel
+
+    req = SimpleNamespace(
+        paper_type=paper_type, components=None if components is None else list(components),
+        context_description=description or "",
+    )
+    return resolve(ArticleModel(), types, req, resume=False)
+
+
 def catalog(types: Optional[PaperTypes]) -> Dict[str, Any]:
     """Lo que la interfaz necesita para pedir el tipo, la descripción y los componentes (T34.5).
 

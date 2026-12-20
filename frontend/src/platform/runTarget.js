@@ -13,7 +13,7 @@ let objetivo = null;
 /**
  * Da de alta cómo crea y renombra sus objetivos el proyecto activo.
  *
- * @param {{create: (title: string) => Promise<{id: string}>,
+ * @param {{create: (title: string, extra?: object) => Promise<{id: string}>,
  *          rename: (id: string, title: string) => Promise<any>,
  *          label?: string}} implementacion
  */
