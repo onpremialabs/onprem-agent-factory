@@ -6,6 +6,7 @@ import ReactMarkdown from 'react-markdown';
 import { CheckCircle, XCircle, Clock, Loader, ArrowRight, ArrowLeft, FileText, UserPlus, Square, Upload, Play, AlertTriangle } from 'lucide-react';
 import { agentsApi } from '../../../platform/api/agents';
 import { useArticleStore } from '../store/articleStore';
+import { useAssignReviewer } from './useAssignReviewer';
 import toast from 'react-hot-toast';
 import { agentLabel, CRITERION_LABELS } from '../gate';
 import { tr, useT } from '../i18n/useT';
@@ -30,7 +31,8 @@ export default function ExecutionPage() {
   const { articleId } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const { fetchArticle, assignReviewer } = useArticleStore();
+  const { fetchArticle } = useArticleStore();
+  const { reviewerEmail, setReviewerEmail, assigning, handleAssignReviewer } = useAssignReviewer(articleId, t);
 
   const flowSequence = location.state?.flowSequence || [];
   const agentSettings = location.state?.agentSettings || {};
@@ -55,8 +57,6 @@ export default function ExecutionPage() {
   const [cancelling, setCancelling] = useState(false);
   const [runCount, setRunCount] = useState(0);
   const [hasPublicador] = useState(flowSequence.includes('publicador'));
-  const [reviewerEmail, setReviewerEmail] = useState('');
-  const [assigning, setAssigning] = useState(false);
   // Human-in-the-loop coherence gate
   const [pendingDecision, setPendingDecision] = useState(null);
   const [gateNotice, setGateNotice] = useState(null);
@@ -369,17 +369,6 @@ export default function ExecutionPage() {
       toast.error(err?.response?.data?.detail || t('execution.sourceError'));
       setDecisionBusy(false);
     }
-  };
-
-  const handleAssignReviewer = async () => {
-    if (!reviewerEmail.trim()) { toast.error(t('execution.reviewerEmailRequired')); return; }
-    setAssigning(true);
-    try {
-      await assignReviewer(articleId, reviewerEmail);
-      toast.success(t('execution.reviewerAssigned', { email: reviewerEmail }));
-      setReviewerEmail('');
-    } catch { toast.error(t('execution.reviewerError')); }
-    finally { setAssigning(false); }
   };
 
   return (
