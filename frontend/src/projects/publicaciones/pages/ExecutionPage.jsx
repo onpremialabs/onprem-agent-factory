@@ -6,6 +6,7 @@ import ReactMarkdown from 'react-markdown';
 import { CheckCircle, XCircle, Clock, Loader, ArrowRight, ArrowLeft, FileText, UserPlus, Square, Upload, Play, AlertTriangle } from 'lucide-react';
 import { agentsApi } from '../../../platform/api/agents';
 import { useArticleStore } from '../store/articleStore';
+import { useAssignReviewer } from './useAssignReviewer';
 import toast from 'react-hot-toast';
 import { agentLabel, CRITERION_LABELS } from '../gate';
 import { tr, useT } from '../i18n/useT';
@@ -31,7 +32,8 @@ export default function ExecutionPage() {
   const { articleId } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const { fetchArticle, assignReviewer } = useArticleStore();
+  const { fetchArticle } = useArticleStore();
+  const { reviewerEmail, setReviewerEmail, assigning, handleAssignReviewer } = useAssignReviewer(articleId, t);
 
   // #921: el estado de navegación sobrevive a F5 (vive en el historial del navegador). Se toma una
   // instantánea al montar y, tras lanzar, se borra del historial: recargar ya no trae petición de
@@ -62,8 +64,6 @@ export default function ExecutionPage() {
   const [abstained, setAbstained] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [runCount, setRunCount] = useState(0);
-    const [reviewerEmail, setReviewerEmail] = useState('');
-  const [assigning, setAssigning] = useState(false);
   // Human-in-the-loop coherence gate
   const [pendingDecision, setPendingDecision] = useState(null);
   const [gateNotice, setGateNotice] = useState(null);
@@ -124,7 +124,9 @@ export default function ExecutionPage() {
       let runs = [];
       try {
         runs = (await agentsApi.getRuns(articleId))?.runs || [];
-      } catch { /* sin historial: se muestra solo el artículo */ }
+      // mejor-esfuerzo: sin historial la recarga muestra solo el artículo; no hay nada que reintentar
+      // que cambie lo que se ve, y lanzar de nuevo sería peor (#921).
+      } catch { /* sin historial */ }
       if (cancelled) return;
       const restored = stepsFromRuns(runs);
       if (restored.length) setSteps(restored);
@@ -132,6 +134,7 @@ export default function ExecutionPage() {
         setStreamEnabled(true);
       } else {
         setDone(true);
+        // mejor-esfuerzo: es el cuerpo de la última ejecución; si no llega, la vista queda con los pasos.
         fetchArticle(articleId).then((art) => {
           if (art?.body) setPreview((p) => p || art.body);
         }).catch(() => {});
@@ -408,17 +411,6 @@ export default function ExecutionPage() {
       toast.error(err?.response?.data?.detail || t('execution.sourceError'));
       setDecisionBusy(false);
     }
-  };
-
-  const handleAssignReviewer = async () => {
-    if (!reviewerEmail.trim()) { toast.error(t('execution.reviewerEmailRequired')); return; }
-    setAssigning(true);
-    try {
-      await assignReviewer(articleId, reviewerEmail);
-      toast.success(t('execution.reviewerAssigned', { email: reviewerEmail }));
-      setReviewerEmail('');
-    } catch { toast.error(t('execution.reviewerError')); }
-    finally { setAssigning(false); }
   };
 
   return (

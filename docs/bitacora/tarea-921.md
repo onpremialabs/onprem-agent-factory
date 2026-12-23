@@ -41,3 +41,13 @@ gasto de modelo, trazas mezcladas).
 
 ### Notas
 - No se verificó en navegador real; la lógica de reenganche descansa en `/runs` (status `running`).
+
+## 2026-12-23 — Ajuste de la PR: conflicto con develop y check de estados asíncronos
+
+- Se mergeó `origin/develop` (traía #924: `handleAssignReviewer` movido al hook `useAssignReviewer`). En
+  `ExecutionPage.jsx` se conservaron ambos cambios: el hook de #924 (sin el estado local de revisor) y la lógica de
+  no relanzar al recargar (`hasPublicador` derivado de los pasos).
+- `scripts/check_async_states.py` fallaba por dos errores tragados en el código nuevo: se les añadió el comentario
+  «mejor-esfuerzo: <razón>» (el historial y el cuerpo del artículo al recargar son ignorables: la vista queda con lo que hay).
+- Verificación: `python scripts/check_async_states.py` OK; `npm run build` y `npm run build:public` OK;
+  `pytest tests/test_frontend_execution_reload.py test_frontend_layers.py test_i18n_checks.py test_frontend_handlers_defined.py` → 75 passed.
