@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { agentsApi } from '../../../platform/api/agents';
 import { useArticleStore } from '../store/articleStore';
+import { useAssignReviewer } from './useAssignReviewer';
 import toast from 'react-hot-toast';
 import { agentLabel, CRITERION_LABELS } from '../gate';
 import ExplainPanel from '../../../platform/components/explain/ExplainPanel';
@@ -103,7 +104,8 @@ function LiveTraceabilityPage() {
   const { articleId } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const { fetchArticle, assignReviewer } = useArticleStore();
+  const { fetchArticle } = useArticleStore();
+  const { reviewerEmail, setReviewerEmail, assigning, handleAssignReviewer } = useAssignReviewer(articleId, t);
 
   const flowSequence       = location.state?.flowSequence || [];
   const returnToTraceability = location.state?.returnTo === '/dashboard/traceability' || flowSequence.length === 0;
@@ -133,8 +135,6 @@ function LiveTraceabilityPage() {
   const [cancelling, setCancelling]         = useState(false);
   const [runCount, setRunCount]             = useState(0);
   const [hasPublicador]                     = useState(flowSequence.includes('publicador'));
-  const [reviewerEmail, setReviewerEmail]   = useState('');
-  const [assigning, setAssigning]           = useState(false);
   const [pendingDecision, setPendingDecision] = useState(null);
   const [gateNotice, setGateNotice]           = useState(null);
   const [decisionBusy, setDecisionBusy]       = useState(false);
