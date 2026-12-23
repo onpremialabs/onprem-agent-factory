@@ -29,3 +29,10 @@
 
 ### Fuera de alcance / notas
 - `tests/test_article_create_paper_type.py::test_la_ejecucion_posterior_usa_el_tipo_guardado_al_crear` falla igual con pypdf 6.21.4 (verificado), por lo que es ajena a este cambio. Los 56 fallos/69 errores de la suite local no se contrastaron uno a uno contra develop; la CI de la PR es la referencia.
+
+## 2026-12-23 — Rebase sobre develop
+
+- Rebase sobre `origin/develop` (que ya traía #925, #928, #929: orjson 3.13.0 y pypdf 7.2.0). Conflicto solo en `backend/requirements.txt`; se resolvió partiendo del lock de develop y reemplazando únicamente el bloque de pypdf por 7.4.2 con sus hashes. orjson 3.13.0 y el bloque `uvloop` (`sys_platform != "win32"`) se conservan; `requirements.in` mantiene `pypdf>=7.2.0`.
+- `git diff origin/develop --stat`: requirements.in, requirements.txt, bitácora (solo pypdf).
+- `pip_audit --require-hashes` con las mismas `--ignore-vuln` de ci.yml sobre el lock resultante -> «No known vulnerabilities found, 11 ignored» (rc 0).
+- `pip install --require-hashes -r requirements.txt` en venv limpio -> rc 0; pypdf 7.4.2, orjson 3.13.0.
