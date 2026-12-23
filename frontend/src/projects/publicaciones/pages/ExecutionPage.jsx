@@ -12,6 +12,7 @@ import { tr, useT } from '../i18n/useT';
 import { isAbstainedEvent, isAbstainedDone, abstentionNotice, settleUnrunSteps, isCoverageGapEvent, coverageGapSections, mergeCoverageGaps } from '../pipelineEvents';
 import { paperRunFields, runErrorCode } from '../../../platform/paperRun';
 import CoverageGapPanel from '../components/CoverageGapPanel';
+import { isLaunchRequest, hasLiveRun, stepsFromRuns } from '../executionReload';
 
 
 const STATUS_ICON = {
@@ -32,13 +33,20 @@ export default function ExecutionPage() {
   const navigate = useNavigate();
   const { fetchArticle, assignReviewer } = useArticleStore();
 
-  const flowSequence = location.state?.flowSequence || [];
-  const agentSettings = location.state?.agentSettings || {};
-  const runKeywords = location.state?.keywords || [];
-  const contextDescription = location.state?.contextDescription || '';
-  const articleOutline = location.state?.articleOutline || '';
+  // #921: el estado de navegación sobrevive a F5 (vive en el historial del navegador). Se toma una
+  // instantánea al montar y, tras lanzar, se borra del historial: recargar ya no trae petición de
+  // lanzamiento y la página queda de solo lectura (reengancha o muestra lo último).
+  const [launch] = useState(() => location.state);
+  const isLaunch = isLaunchRequest(launch);
+  const flowSequence = launch?.flowSequence || [];
+  const agentSettings = launch?.agentSettings || {};
+  const runKeywords = launch?.keywords || [];
+  const contextDescription = launch?.contextDescription || '';
+  const articleOutline = launch?.articleOutline || '';
   // SPEC-046: tipo y componentes elegidos en el modal; una reejecución desde aquí usa los mismos.
-  const paperFields = paperRunFields(location.state);
+  const paperFields = paperRunFields(launch);
+  // Solo se abre el stream si esta visita lanzó algo o, al recargar, si hay una ejecución viva.
+  const [streamEnabled, setStreamEnabled] = useState(isLaunch);
   // AC10: secciones sin evidencia que avisó el Investigador (el pipeline no se pausa por ello).
   const [coverageGaps, setCoverageGaps] = useState([]);
   const [steps, setSteps] = useState(
@@ -54,8 +62,7 @@ export default function ExecutionPage() {
   const [abstained, setAbstained] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [runCount, setRunCount] = useState(0);
-  const [hasPublicador] = useState(flowSequence.includes('publicador'));
-  const [reviewerEmail, setReviewerEmail] = useState('');
+    const [reviewerEmail, setReviewerEmail] = useState('');
   const [assigning, setAssigning] = useState(false);
   // Human-in-the-loop coherence gate
   const [pendingDecision, setPendingDecision] = useState(null);
@@ -64,6 +71,7 @@ export default function ExecutionPage() {
   const sourceInputRef = useRef(null);
   const logsEndRef = useRef(null);
   const evtSourceRef = useRef(null);
+  const hasPublicador = steps.some((step) => step.id === 'publicador');
   const hasFailedSteps = steps.some((step) => step.status === 'failed');
   const isGeneratingPreview = !done && steps.some((step) => step.status === 'running');
 
@@ -107,9 +115,34 @@ export default function ExecutionPage() {
     }
   }, [done]);
 
+  // Recarga (sin petición de lanzamiento): solo lectura. Si hay una ejecución viva se reengancha
+  // al stream; si no, se muestra la última terminada. Nunca se llama a `run`.
+  useEffect(() => {
+    if (isLaunch || !articleId) return undefined;
+    let cancelled = false;
+    (async () => {
+      let runs = [];
+      try {
+        runs = (await agentsApi.getRuns(articleId))?.runs || [];
+      } catch { /* sin historial: se muestra solo el artículo */ }
+      if (cancelled) return;
+      const restored = stepsFromRuns(runs);
+      if (restored.length) setSteps(restored);
+      if (hasLiveRun(runs)) {
+        setStreamEnabled(true);
+      } else {
+        setDone(true);
+        fetchArticle(articleId).then((art) => {
+          if (art?.body) setPreview((p) => p || art.body);
+        }).catch(() => {});
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [articleId]);
+
   // Connect SSE
   useEffect(() => {
-    if (!articleId) return;
+    if (!articleId || !streamEnabled) return;
     let cancelled = false;
     let evtSource;
 
@@ -236,7 +269,7 @@ export default function ExecutionPage() {
       if (evtSource) evtSource.close();
       else if (evtSourceRef.current) evtSourceRef.current.close();
     };
-  }, [articleId, runCount]);
+  }, [articleId, runCount, streamEnabled]);
 
   // Trigger the actual pipeline run — ref guard prevents double-fire in React StrictMode
   const pipelineStarted = useRef(false);
@@ -245,6 +278,8 @@ export default function ExecutionPage() {
   useEffect(() => {
     if (flowSequence.length > 0 && !pipelineStarted.current) {
       pipelineStarted.current = true;
+      // Consumir el estado de lanzamiento: sin esto, F5 lo recupera del historial y relanza (#921).
+      navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
       const isResume = resumeRef.current;
       resumeRef.current = false;
       const payload = {
@@ -305,7 +340,10 @@ export default function ExecutionPage() {
     }
   };
 
+  // Sin petición de lanzamiento (tras recargar) no hay secuencia ni ajustes que reenviar: se
+  // vuelve al artículo, donde está «Ejecutar», en vez de lanzar con datos vacíos (#921).
   const handleRerun = () => {
+    if (!isLaunch) { navigate(`/dashboard/articles/${articleId}`); return; }
     setCoverageGaps([]);
     setSteps(flowSequence.map(id => ({ id, status: 'waiting', output: '' })));
     setLogs([]);
@@ -325,6 +363,7 @@ export default function ExecutionPage() {
   // Resume from the last checkpoint: keep the work done by completed agents and
   // only re-run the failed step onward.
   const handleResume = () => {
+    if (!isLaunch) { navigate(`/dashboard/articles/${articleId}`); return; }
     setSteps((current) => current.map((step) => (
       step.status === 'completed' ? step : { ...step, status: 'waiting', output: '' }
     )));
