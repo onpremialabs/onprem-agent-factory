@@ -49,14 +49,12 @@ async def test_la_ejecucion_posterior_usa_el_tipo_guardado_al_crear(db, lanzados
                         run_description="Un sistema", components=COMPONENTES)
     assert r.status_code == 201, r.text
     art = await _leer(SimpleNamespace(id=uuid.UUID(r.json()["id"])))
-    # Una ejecución rechazada (aquí, sin la ficha del estudio) no hace perder lo elegido al crear.
-    rechazada = await _run(autora, proy, art, paper_type="system_description", components=COMPONENTES)
+    # Una ejecución rechazada no hace perder lo elegido al crear. No puede rechazarla la falta de
+    # ficha: system_description declara `requires_brief: false` (#908), así que se rechaza por
+    # mandar la lista de componentes vacía, que ese tipo sí exige (`requires_components`).
+    rechazada = await _run(autora, proy, art, paper_type="system_description", components=[])
     assert rechazada.status_code == 422 and lanzados == []
     assert (await _leer(art)).paper_type == "system_description"
-    async with AsyncSessionLocal() as s:
-        guardado = await s.get(ArticleModel, art.id)
-        guardado.study_brief = BRIEF
-        await s.commit()
     # Reejecutar sin repetir el tipo (como el panel del artículo) no cae a IMRaD.
     resp = await _run(autora, proy, art, paper_type=None)
     assert resp.status_code == 200, resp.text
