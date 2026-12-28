@@ -43,9 +43,14 @@ def test_lo_que_exige_el_tipo_se_comprueba_antes_de_crear_el_articulo():
 
 
 def test_la_ejecucion_manda_el_tipo_y_los_componentes():
-    for pagina in ("ExecutionPage.jsx", "TraceabilityPage.jsx"):
+    # La fuente del estado de navegación difiere: Traceability lo lee en vivo de `location.state`;
+    # Execution (#921) toma una instantánea `launch` al montar para que F5 no relance el pipeline.
+    fuente = {"ExecutionPage.jsx": "paperRunFields(launch)", "TraceabilityPage.jsx": "paperRunFields(location.state)"}
+    texto_exec = _leer(PROYECTO / "pages" / "ExecutionPage.jsx")
+    assert "useState(() => location.state)" in texto_exec, "launch debe ser la instantánea de location.state"
+    for pagina, llamada in fuente.items():
         texto = _leer(PROYECTO / "pages" / pagina)
-        assert "paperRunFields(location.state)" in texto and "...paperFields" in texto, pagina
+        assert llamada in texto and "...paperFields" in texto, pagina
         assert "runErrorCode(" in texto, f"{pagina}: un 422 de tipo o lista no se explica"
     assert "paperRunRequest(" in _leer(PLATAFORMA / "pages" / "FlowDesignerPage.jsx")
 
