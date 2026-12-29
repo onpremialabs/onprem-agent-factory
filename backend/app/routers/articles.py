@@ -176,6 +176,11 @@ async def get_article(
     return ArticleResponse.model_validate(article)
 
 
+# Campos que entran en la maquetación (`build_paper_html`): si cambia uno, la
+# guardada en `paper_html` deja de corresponder al artículo (#936).
+_LAYOUT_FIELDS = frozenset({"title", "body", "scientific_format", "authors", "abstract", "theme"})
+
+
 @router.put("/{article_id}", response_model=ArticleResponse)
 async def update_article(
     article_id: UUID,
@@ -214,6 +219,10 @@ async def update_article(
         from app.modules.agents.adapters.paper_layout import sanitize_theme
 
         article.theme = sanitize_theme(req.theme.model_dump(exclude_none=True))
+    if _LAYOUT_FIELDS & req.model_fields_set:
+        # #936: la maquetación guardada era de otro texto; vacía, GET /paper la
+        # rehace al vuelo con lo actual (como hace el pipeline al reejecutar).
+        article.paper_html = ""
 
     session.add(article)
     await session.commit()
@@ -1985,6 +1994,7 @@ async def format_article_body(
     result_state = await run_formateador(state)
     formatted = result_state.get("formatted_text") or article.body
     article.body = formatted
+    article.paper_html = ""  # #936: la maquetación guardada era del texto anterior
 
     session.add(article)
     await session.commit()
