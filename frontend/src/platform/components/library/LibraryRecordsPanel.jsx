@@ -466,6 +466,8 @@ export default function LibraryRecordsPanel() {
       if (status !== 'accepted') toast.success(t('library.panel.discarded'));
       else if (mustCite) toast.success(t('library.panel.markedMustCite'));
       else if (saved.fulltext === 'full_text') toast.success(t('library.panel.addedFullText'));
+      // #937: sin resumen indexado el Investigador no la recupera y no se podrá citar.
+      else if (saved.text_status === 'abstract_only' && !saved.abstract_indexed) toast(t('library.panel.addedNotCitable'), { icon: '⚠️' });
       else if (saved.text_status === 'abstract_only') toast.success(t('library.panel.addedAbstract'));
       else toast.success(t('library.panel.added'));
     } catch (err) {

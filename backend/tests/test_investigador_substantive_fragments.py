@@ -165,3 +165,21 @@ def test_la_traza_declara_el_motivo_y_los_fragmentos():
         "min_substantive_fragments": 3, "verified_sources": 3, "min_sources": 3}})
     assert decision["reason"] == "insufficient_substantive_content"
     assert decision["substantive_fragments"] == 1 and decision["min_substantive_fragments"] == 3
+
+
+@pytest.mark.asyncio
+async def test_las_fuentes_solo_resumen_llegan_marcadas_al_redactor(mundo, entorno):
+    # #937: una ficha «solo resumen» con su resumen indexado es citable, pero el Redactor
+    # tiene que saber que solo dispone del resumen.
+    p = mundo["p1"]
+    await _solo_resumen(p, 1)
+    for n in (2, 3):
+        doc = await _doc(p, n)
+        async with AsyncSessionLocal() as session:
+            await library.set_text_status(session, p, doc.id, library.TextStatus.FULL_TEXT)
+    entorno["resultados"]["hits"] = [_hit(1), _hit(2), _hit(3)]
+    out = await investigador.run_investigador(_estado(p))
+    assert not out.get("abstained") and len(out["sources"]) == 3
+    citables = out["research_data"].split("\n\n---\n\n")[0].splitlines()[1:]
+    marcadas = [linea for linea in citables if "SOLO RESUMEN" in linea]
+    assert len(citables) == 3 and len(marcadas) == 1

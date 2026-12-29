@@ -792,6 +792,7 @@
       "markedMustCite": "Marked as must cite",
       "addedFullText": "Added to the library with the full text",
       "addedAbstract": "Added to the library: abstract only. You can upload the PDF.",
+      "addedNotCitable": "Added, but it cannot be cited yet: no abstract or text is indexed. Upload the PDF.",
       "added": "Added to the library",
       "updateError": "The record could not be updated",
       "pdfIndexed": "PDF indexed: the record has the full text",

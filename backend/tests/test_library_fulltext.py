@@ -220,3 +220,185 @@ def test_la_descarga_solo_usa_la_puerta_de_egreso():
     fuente = Path(lf.__file__).read_text(encoding="utf-8")
     assert "httpx" not in fuente and "verify=False" not in fuente
     assert "egress.safe_get" in fuente and 'QUIEN = "literature_discovery"' in fuente
+
+
+# ── #937: una ficha «solo resumen» indexa su resumen para llegar al RAG ────────
+
+import uuid  # noqa: E402
+
+RESUMEN = "Proponemos un método de auditoría para agentes autónomos y lo evaluamos en tres casos."
+
+
+@pytest.fixture
+def resumenes(monkeypatch):
+    """Doble del indexador del resumen; registra las fichas indexadas."""
+    estado = {"fichas": [], "ok": True}
+
+    async def index_abstract(project, doc, **kw):
+        if not estado["ok"]:
+            raise lf.FulltextError("índice caído")
+        estado["fichas"].append(str(doc.id))
+        return f"abs-{len(estado['fichas'])}", 1
+
+    monkeypatch.setattr(lf, "index_abstract", index_abstract)
+    return estado
+
+
+async def _con_resumen(project, oa=None, doi="10.1/res", **extra):
+    async with AsyncSessionLocal() as s:
+        doc = await library.add_document(
+            s, project, title="Agentes auditables", authors=["Ana Perez", "Luis Gil"], doi=doi,
+            source_db="openalex", open_access_url=oa, curation_status="candidate",
+            text_status="abstract_only", abstract=RESUMEN, year=2026, journal="Revista X", **extra)
+        return str(doc.id)
+
+
+@pytest.mark.asyncio
+async def test_aceptar_sin_url_abierta_indexa_el_resumen(world, client, red, resumenes):
+    doc_id = await _con_resumen(world["p1"])
+    async with client as ac:
+        h = await _headers(ac, world["p1"])
+        r = await _aceptar(ac, h, doc_id)
+    j = r.json()
+    assert r.status_code == 200, r.text
+    assert j["curation_status"] == "accepted" and j["text_status"] == "abstract_only"
+    assert j["doc_id"] == "abs-1" and j["abstract_indexed"] is True
+    assert resumenes["fichas"] == [doc_id] and red["urls"] == []
+
+
+@pytest.mark.asyncio
+async def test_si_falla_la_descarga_se_indexa_el_resumen(world, client, red, resumenes):
+    red["resp"] = Resp(404, b"")
+    doc_id = await _con_resumen(world["p1"], oa=OA_URL)
+    async with client as ac:
+        h = await _headers(ac, world["p1"])
+        j = (await _aceptar(ac, h, doc_id)).json()
+    assert j["fulltext"] == "download_failed" and j["text_status"] == "abstract_only"
+    assert j["doc_id"] == "abs-1" and j["abstract_indexed"] is True
+
+
+@pytest.mark.asyncio
+async def test_con_texto_completo_no_se_indexa_el_resumen(world, client, red, resumenes):
+    doc_id = await _con_resumen(world["p1"], oa=OA_URL)
+    async with client as ac:
+        h = await _headers(ac, world["p1"])
+        j = (await _aceptar(ac, h, doc_id)).json()
+    assert j["text_status"] == "full_text" and j["doc_id"] == "doc-123"
+    assert j["abstract_indexed"] is False and resumenes["fichas"] == []
+
+
+@pytest.mark.asyncio
+async def test_si_falla_el_indice_del_resumen_se_acepta_y_se_avisa(world, client, red, resumenes):
+    resumenes["ok"] = False
+    doc_id = await _con_resumen(world["p1"])
+    async with client as ac:
+        h = await _headers(ac, world["p1"])
+        r = await _aceptar(ac, h, doc_id)
+    j = r.json()
+    assert r.status_code == 200 and j["curation_status"] == "accepted"
+    assert j["doc_id"] is None and j["abstract_indexed"] is False
+    assert "no se podrá citar" in j["fulltext_detail"]
+
+
+@pytest.mark.asyncio
+async def test_sin_resumen_no_se_indexa_y_se_avisa(world, client, red, resumenes):
+    doc_id = await _candidato(world["p1"], oa=None)
+    async with client as ac:
+        h = await _headers(ac, world["p1"])
+        j = (await _aceptar(ac, h, doc_id)).json()
+    assert j["abstract_indexed"] is False and resumenes["fichas"] == []
+    assert "no tiene resumen" in j["fulltext_detail"]
+
+
+@pytest.mark.asyncio
+async def test_reaceptar_no_reindexa_pero_recupera_las_aceptadas_antes_del_arreglo(
+        world, client, red, resumenes):
+    nueva = await _con_resumen(world["p1"])
+    # Aceptada antes de #937: aceptada, «solo resumen» y sin vectores.
+    vieja = await _con_resumen(world["p1"], doi="10.1/vieja")
+    async with AsyncSessionLocal() as s:
+        await library.set_curation(s, world["p1"], uuid.UUID(vieja), "accepted")
+    async with client as ac:
+        h = await _headers(ac, world["p1"])
+        await _aceptar(ac, h, nueva)
+        j = (await _aceptar(ac, h, nueva, must_cite=True)).json()
+        assert j["must_cite"] is True and j["abstract_indexed"] is True
+        j = (await _aceptar(ac, h, vieja)).json()
+    assert j["abstract_indexed"] is True and j["doc_id"] == "abs-2"
+    assert resumenes["fichas"] == [nueva, vieja]
+
+
+@pytest.mark.asyncio
+async def test_subir_el_pdf_borra_el_resumen_indexado(world, client, red, resumenes, monkeypatch):
+    import app.routers.agents as agents
+
+    borrados = []
+
+    async def ok(*a, **k):
+        return True
+
+    async def upsert(*a, **k):
+        return 3
+
+    async def delete_document(url, collection, doc_id, api_key=None):
+        borrados.append((collection, doc_id))
+        return True
+
+    monkeypatch.setattr(agents, "ensure_collection", ok)
+    monkeypatch.setattr(agents, "upsert_chunks", upsert)
+    monkeypatch.setattr(agents, "delete_document", delete_document)
+    monkeypatch.setattr(agents, "extract_doc_metadata", lambda *a, **k: {"title": "x", "authors": ""})
+    doc_id = await _con_resumen(world["p1"])
+    async with client as ac:
+        h = await _headers(ac, world["p1"])
+        await _aceptar(ac, h, doc_id)
+        r = await ac.post("/api/v1/agents/rag/library/upload", headers=h, data={"document_id": doc_id},
+                          files={"file": ("p.txt", io.BytesIO(b"texto del paper"), "text/plain")})
+    assert r.status_code == 200, r.text
+    ficha = r.json()["library_document"]
+    assert ficha["text_status"] == "full_text" and ficha["doc_id"] != "abs-1"
+    assert [d for _, d in borrados] == ["abs-1"]
+    assert borrados[0][0].startswith(f"p_{world['p1'].hex}__")
+
+
+def test_el_documento_del_resumen_lleva_la_marca_y_los_metadatos():
+    from app.models.library_document import LibraryDocumentModel
+
+    doc = LibraryDocumentModel(title="Agentes auditables", authors=["Ana Perez", "Luis Gil"],
+                               year=2026, journal="Revista X", abstract=RESUMEN)
+    texto = lf.abstract_document(doc)
+    assert texto.startswith(lf.ABSTRACT_ONLY_MARK)
+    for parte in ("Título: Agentes auditables", "Autores: Ana Perez; Luis Gil", "Año: 2026",
+                  "Revista: Revista X", f"Resumen: {RESUMEN}"):
+        assert parte in texto
+    assert lf.abstract_document(LibraryDocumentModel(title="Solo título", authors=[])) == ""
+
+
+@pytest.mark.asyncio
+async def test_index_abstract_indexa_un_fragmento_en_la_biblioteca_del_proyecto(monkeypatch):
+    import uuid as _uuid
+
+    from app.models.library_document import LibraryDocumentModel
+    from app.platform.capabilities import rag
+    from app.platform.project_context import ProjectContext
+
+    llamadas = {}
+
+    async def ensure(*a, **k):
+        return True
+
+    async def upsert(**kw):
+        llamadas.update(kw)
+        return len(kw["chunks"])
+
+    monkeypatch.setattr(rag, "ensure_collection", ensure)
+    monkeypatch.setattr(rag, "upsert_chunks", upsert)
+    proyecto = _uuid.uuid4()
+    doc = LibraryDocumentModel(title="Agentes auditables", authors=["Ana Perez"], abstract=RESUMEN,
+                               doi="10.1/res")
+    doc_id, n = await lf.index_abstract(ProjectContext(project_id=proyecto), doc)
+    assert n == 1 and llamadas["doc_id"] == doc_id
+    assert llamadas["collection"].startswith(f"p_{proyecto.hex}__")
+    assert llamadas["agent_name"] == "__library__" and llamadas["sections"] == ["other"]
+    assert llamadas["chunks"] == [lf.abstract_document(doc)]
+    assert llamadas["doc_title"] == "Agentes auditables" and llamadas["doc_authors"] == "Ana Perez"
