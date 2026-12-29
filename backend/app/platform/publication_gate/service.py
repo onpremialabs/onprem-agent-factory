@@ -73,7 +73,8 @@ def is_current(report: Optional[PublicationGateReportModel], article: ArticleMod
     return recorded is None or recorded == origins_sha256(article)
 
 
-async def _run_judge(citations, config: GateConfig, agent_settings, judge_call, progress=None) -> None:
+async def _run_judge(citations, config: GateConfig, agent_settings, judge_call, progress=None,
+                     sources=None) -> None:
     """Juzga las citas pendientes (T23.4). Un juez no independiente o caído no aborta la
     evaluación: las citas quedan `not_verified` (`judge_unavailable`) y el informe lo dice."""
     from app.platform.publication_gate.citation_judge import JudgeConfigError, judge_links
@@ -81,7 +82,7 @@ async def _run_judge(citations, config: GateConfig, agent_settings, judge_call, 
     try:
         await judge_links(
             citations, config.citation_support_min_overlap,
-            agent_settings=agent_settings, call=judge_call, progress=progress,
+            agent_settings=agent_settings, call=judge_call, progress=progress, sources=sources,
         )
     except JudgeConfigError as exc:
         logger.error("Juez de citas no disponible: %s", exc)
@@ -122,7 +123,8 @@ async def evaluate_and_store(
             from app.platform.projects.resolution import slug_for_article
 
             with generated.scope(await slug_for_article(session, article)):
-                await _run_judge(citations, config, agent_settings, judge_call, judge_progress)
+                await _run_judge(citations, config, agent_settings, judge_call, judge_progress,
+                                 sources=sources)
     paper_type, unknown_type = await _paper_type(session, article)
     figure_origins = None
     if paper_type is not None and paper_type.unsourced_figures:

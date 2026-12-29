@@ -6,7 +6,8 @@ fragmento no dice, y la fidelidad lo da por bueno.
 
 No reimplementa el criterio: reutiliza `check_citation_support` (T23.3), el mismo de la
 compuerta de publicación, de modo que el harness mide lo que la compuerta bloquea. Es
-determinista (solape de palabras, sin juez) y falla cerrada: sin citas, con un marcador sin
+determinista (solape de palabras y atribución a la referencia que nombra la frase, #938; sin
+juez) y falla cerrada: sin citas, con un marcador sin
 fragmento o con solape bajo, no pasa.
 
 Cómo reconstruye las citas: el `corpus` del caso son los **fragmentos** (`doc_id`,
@@ -41,7 +42,15 @@ def _evaluar(caso: EvalCase, resultado: CaseResult) -> MetricResult:
          "excerpt": c.get("extract")}
         for c in leidas["citations"]
     ]
-    veredicto = soporte.check_citation_support(resultado.output or "", enlaces, min_overlap)
+    # Las referencias del caso, para comprobar que cada cita vaya al trabajo que nombra la
+    # frase (#938): las del corpus, una por documento.
+    fuentes = list({
+        c["doc_id"]: {"doc_id": c["doc_id"], "title": c.get("doc_title") or "",
+                      "authors": c.get("doc_authors") or ""}
+        for c in caso.corpus if c.get("doc_id")
+    }.values())
+    veredicto = soporte.check_citation_support(resultado.output or "", enlaces, min_overlap,
+                                               sources=fuentes)
 
     if not enlaces:
         return MetricResult(

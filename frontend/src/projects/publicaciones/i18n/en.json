@@ -365,6 +365,8 @@
       "judge_unavailable": "the citation reviewer could not assess it.",
       "judge_unsupported": "the source does not support the sentence.",
       "low_overlap": "the cited passage shares almost no words with the sentence.",
+      "misattributed": "the sentence is about another reference in the manuscript, not the cited source.",
+      "misattributedTo": "the sentence is about another reference in the manuscript; cite it instead: {titles}.",
       "map_unavailable": "The passage behind each citation could not be read.",
       "no_citations": "The text has no citations.",
       "no_claim": "it is unclear which sentence it supports.",

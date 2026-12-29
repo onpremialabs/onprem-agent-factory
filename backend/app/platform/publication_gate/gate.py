@@ -105,6 +105,7 @@ async def evaluate_gate(
         # `citations=None` (no se pudo leer el mapa) -> not_verified, no se omite.
         soporte = check_citation_support(
             text, citations, config.citation_support_min_overlap, judge_required=config.citation_judge,
+            sources=sources,
         )
         if citation_support_enforce is None:
             from app.core.config import settings

@@ -80,12 +80,29 @@ async def run_revisor(state: Dict[str, Any]) -> Dict[str, Any]:
         if sin_citas else ""
     )
 
+    # #938: citas que van a una fuente distinta del trabajo que nombra la frase (determinista).
+    mal_atribuidas = list((state.get("citation_check") or {}).get("misattributed_citations") or [])
+    aviso_atribucion = ""
+    if mal_atribuidas:
+        lineas = "\n".join(
+            f"- [{m['cite_id']}] \"{m['claim'][:200]}\" names {', '.join(m['names'])}, which has its own "
+            f"reference ({'; '.join(o['title'][:100] for o in m['should_cite'])})"
+            for m in mal_atribuidas[:8]
+        )
+        aviso_atribucion = (
+            "NOTE: these sentences describe a work that has its own entry in the references but cite a "
+            "different source (one that only mentions it). A citation must point to the work being "
+            "described. Treat each as a grounding error and flag it in your feedback:\n"
+            f"{lineas}\n\n"
+        )
+
     prompt = (
         f"You are acting as a peer reviewer for a scientific journal. Evaluate the following draft.\n"
         f"Judge it on its own subject, as stated below: do not require any topic, technology or "
         f"discipline that the author did not ask for.\n\n"
         f"{_marco_del_autor(state)}"
         f"{aviso_citas}"
+        f"{aviso_atribucion}"
         f"{_estado_componentes(state)}"
         f"Draft Content:\n{draft_text}\n\n"
         f"Evaluate the draft for scientific rigor, clarity, structure, academic style, and especially "
@@ -189,6 +206,15 @@ async def run_revisor(state: Dict[str, Any]) -> Dict[str, Any]:
         feedback = list(feedback) + [
             "El borrador no cita ningún fragmento con el marcador [F#] (las citas autor-año no son válidas): "
             "cita cada afirmación sustantiva con [F#]."
+        ]
+
+    if mal_atribuidas and review_status == REVIEW_OK:
+        # #938: determinista, como el aviso de citas. No cambia la puntuación: la compuerta
+        # lo devuelve a revisión humana (`misattributed`) aunque el modelo lo pase por alto.
+        feedback = list(feedback) + [
+            f"La frase «{m['claim'][:160]}» describe {', '.join(m['names'])}, que tiene su propia referencia "
+            f"({'; '.join(o['title'][:100] for o in m['should_cite'])}): cítala a ella en lugar de [{m['cite_id']}]."
+            for m in mal_atribuidas[:8]
         ]
 
     # #888: un título con texto añadido (la regla de la sección copiada) rompe la estructura que

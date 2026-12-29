@@ -28,12 +28,15 @@ async def test_regressions_fallan_por_citation_support():
     por_caso = _por_caso(informe)
     assert set(por_caso) == {
         "cita-fuera-de-tema", "marcador-inventado", "fragmento-sin-texto",
-        "texto-sin-citas", "una-de-dos-sin-respaldo",
+        "texto-sin-citas", "una-de-dos-sin-respaldo", "cita-a-la-fuente-que-solo-menciona",
     }
     for caso, metricas in por_caso.items():
         assert metricas["citation_support"].passed is False, caso
     assert por_caso["una-de-dos-sin-respaldo"]["citation_support"].score == 50.0
     assert por_caso["texto-sin-citas"]["citation_support"].score == 0.0
+    # #938: el solape pasa (la fuente citada nombra InjecAgent); lo que falla es la atribución.
+    mal_atribuida = por_caso["cita-a-la-fuente-que-solo-menciona"]["citation_support"]
+    assert mal_atribuida.score == 0.0 and "misattributed" in mal_atribuida.detail
 
 
 @pytest.mark.asyncio
