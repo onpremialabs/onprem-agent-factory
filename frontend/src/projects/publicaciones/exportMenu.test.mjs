@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   buildActions, classifyDownloadError, defaultTemplateId, downloadNotices, downloadParams,
   exportPath, fallbackFilename, hasTemplateChoice, isEmptyExports, officialTemplates,
-  resolveTemplateId, safeOfficialUrl,
+  pdfNoteKey, resolveTemplateId, safeOfficialUrl,
 } from './exportMenu.js';
 
 const GENERIC = { id: 'generic', name: 'Genérica', license: 'MIT', formats: ['latex', 'pdf'], default: true };
@@ -113,4 +113,12 @@ test('los errores de descarga se traducen sin devolver valores del servidor salv
   assert.deepEqual(classifyDownloadError(e(422, 'No se pudo compilar el PDF: fallo')), { key: 'detail.downloadError', serverDetail: 'No se pudo compilar el PDF: fallo' });
   assert.deepEqual(classifyDownloadError(e(500, 'boom')), { key: 'detail.downloadError' });
   assert.deepEqual(classifyDownloadError(new Error('red')), { key: 'detail.downloadError' });
+});
+
+test('el aviso del PDF distingue «el proyecto no lo ofrece» de «falta el motor» (#939)', () => {
+  assert.equal(pdfNoteKey({ pdf: { available: false, declared: false } }), 'detail.exportPdfNotDeclared');
+  assert.equal(pdfNoteKey({ pdf: { available: false, reason: 'Motor TeX no instalado' } }), 'detail.exportPdfUnavailable');
+  assert.equal(pdfNoteKey({ pdf: { available: true } }), null);
+  assert.equal(pdfNoteKey({ formats: ['docx'] }), null);
+  assert.equal(pdfNoteKey(undefined), null);
 });

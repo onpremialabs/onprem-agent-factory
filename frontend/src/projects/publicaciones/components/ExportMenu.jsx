@@ -4,8 +4,7 @@ import toast from 'react-hot-toast';
 import { ErrorState, LoadingState } from '../../../platform/components/ui/states';
 import { articlesApi } from '../api/articles';
 import {
-  buildActions, classifyDownloadError, defaultTemplateId, downloadParams, hasTemplateChoice,
-  isEmptyExports, officialTemplates, resolveTemplateId, selectableTemplates,
+  buildActions, classifyDownloadError, defaultTemplateId, downloadParams, hasTemplateChoice, isEmptyExports, officialTemplates, resolveTemplateId, selectableTemplates, pdfNoteKey,
 } from '../exportMenu';
 import { useT } from '../i18n/useT';
 
@@ -221,8 +220,8 @@ export default function ExportMenu({ articleId, status }) {
                   );
                 })}
 
-                {info.pdf?.available === false && (
-                  <div role="note" style={{ fontSize: 'var(--font-size-xs)', color: 'var(--text-muted)' }}>{t('detail.exportPdfUnavailable')}</div>
+                {pdfNoteKey(info) && (
+                  <div role="note" style={{ fontSize: 'var(--font-size-xs)', color: 'var(--text-muted)' }}>{t(pdfNoteKey(info))}</div>
                 )}
                 {hasLatex && (
                   <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--text-muted)' }}>{draft ? t('detail.exportBibNoteDraft') : t('detail.exportBibNote')}</div>

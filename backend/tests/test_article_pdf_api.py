@@ -41,6 +41,8 @@ async def test_pdf_404_si_el_proyecto_no_lo_declara(monkeypatch):
     with pytest.raises(HTTPException) as ei:
         await get_article_paper_pdf("a1", ADMIN, _Session(_Article()))
     assert ei.value.status_code == 404
+    # #939: el motivo dice qué hacer en vez de citar solo el campo de la plantilla.
+    assert "no ofrece el PDF compilado" in ei.value.detail and "paper.zip" in ei.value.detail
 
 
 @pytest.mark.asyncio
@@ -101,10 +103,20 @@ async def test_exports_sin_motor_desactiva_pdf_con_aviso_y_no_rompe_lo_demas(mon
 
 
 @pytest.mark.asyncio
-async def test_exports_sin_pdf_declarado_no_trae_el_campo(monkeypatch):
+async def test_exports_sin_pdf_declarado_lo_dice_para_que_la_ui_lo_explique(monkeypatch):
+    # #939: antes el campo no venía y la UI no explicaba por qué no había PDF.
     _formats(monkeypatch, ["html", "latex"])
+    _engine(monkeypatch, True)   # aunque haya motor: lo que manda es la plantilla
     d = await get_article_exports("a1", ADMIN, _Session(_Article()))
-    assert "pdf" not in d and d["formats"] == ["tex", "bib", "csl", "zip"]
+    assert d["formats"] == ["tex", "bib", "csl", "zip"]
+    assert d["pdf"]["available"] is False and d["pdf"]["declared"] is False
+
+
+def test_paper_cientifico_no_declara_pdf_hasta_verificar_el_sandbox():
+    # #939 / #708: activar `pdf` compila con TeX contenido del usuario. Que sea una decisión
+    # explícita: si alguien lo añade, este test le obliga a pasar por aquí.
+    from app.modules.agents.domain import pipeline_templates
+    assert "pdf" not in pipeline_templates.package("paper-cientifico").output.formats
 
 
 @pytest.mark.asyncio

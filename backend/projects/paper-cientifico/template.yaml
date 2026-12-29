@@ -107,6 +107,10 @@ reporting_guides:
     sections: [Title and abstract, Introduction, Methods, Results, Discussion, Other information]
     agents: [redactor, revisor]
 
+# `pdf` NO se declara a propósito (#939): compilaría con TeX contenido del usuario y el aislamiento
+# del motor ante .tex hostiles (\input de ficheros ajenos, \write18) no se ha verificado (#708).
+# Sin `pdf`, el menú Exportar lo explica y ofrece el .zip/.tex para compilarlo fuera. Activarlo es
+# una decisión explícita de cada despliegue: `formats: [html, latex, pdf]`.
 output:
   formats: [html, latex]
   template: generic
