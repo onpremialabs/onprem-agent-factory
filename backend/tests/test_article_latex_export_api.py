@@ -136,6 +136,9 @@ async def test_exports_lists_formats_of_the_project():
     # `mode`/`reasons` (SPEC-039 / AC4): un publicado con compuerta limpia es final.
     templates = out.pop("templates")   # catalogo del proyecto (T27.4): ver test_export_template_catalog.py
     assert [t["id"] for t in templates] == ["generic"] and out.pop("official_templates") == []
+    # #939: sin `pdf` declarado se dice, para que la UI lo explique (ver test_article_pdf_api.py).
+    assert out.pop("pdf") == {"available": False, "declared": False,
+                              "reason": "Este proyecto no ofrece el PDF compilado"}
     assert out == {"formats": ["tex", "bib", "csl", "zip", "docx"], "figures": 0, "mode": "final", "reasons": []}
 
 

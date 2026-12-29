@@ -224,6 +224,7 @@
     "exportBibNote": "Guarda el .bib como references.bib junto al .tex.",
     "downloadPdfBusy": "Compilando PDF…",
     "exportPdfUnavailable": "El PDF no está disponible en este despliegue (falta el motor TeX). Los demás formatos siguen disponibles.",
+    "exportPdfNotDeclared": "Este proyecto no ofrece el PDF compilado: la compilación con TeX está desactivada hasta verificar su aislamiento. Descarga el .zip para compilarlo con tu editor de LaTeX.",
     "exportDraftNotice": "Este artículo solo se puede descargar como borrador, con marca de agua «BORRADOR», porque {reasons}.",
     "exportReasonNotApproved": "aún no lo ha aprobado y publicado una persona",
     "exportReasonNoGateReport": "no hay informe de la compuerta de publicación",

@@ -87,10 +87,13 @@ motivo, recházalo y vuelve a ejecutar.
 
 ## 7. Descarga
 
-- **PDF**: pulsa **Vista previa** y, en la vista «PDF», **Descargar PDF**. Sale sin marca de agua
-  cuando el artículo está aprobado y la compuerta pasó sobre ese mismo texto; si no, lleva
-  «BORRADOR». Necesita el motor TeX instalado en el servidor.
-- **LaTeX y bibliografía**: menú **Exportar** (`.zip`, `.tex`, `.bib`).
+- **LaTeX y bibliografía**: menú **Exportar** (`.zip`, `.tex`, `.bib`). Salen sin marca de agua
+  cuando el artículo está aprobado y la compuerta pasó sobre ese mismo texto; si no, llevan
+  «BORRADOR».
+- **PDF**: este proyecto **no ofrece el PDF compilado** (#939). Compilar con TeX un texto que
+  escribe la persona usuaria exige un aislamiento del motor que aún no se ha verificado, y el menú
+  **Exportar** lo explica. Descarga el `.zip` y compílalo con tu editor de LaTeX (Overleaf,
+  TeXstudio…). Si tu instalación activa `pdf` en la plantilla del proyecto, el menú ofrecerá el PDF.
 
 Los artículos publicados aparecen en la página pública de **Publicaciones**.
 
@@ -102,4 +105,5 @@ Los artículos publicados aparecen en la página pública de **Publicaciones**.
 | El artículo cita tu propio borrador | Lo subiste como fuente: desmárcalo y vuelve a ejecutar |
 | La sección Resultados presenta datos de otros como propios | No tienes resultados propios: acláralo en la descripción y corrige el texto |
 | No aparece **Aprobar artículo** | No eres revisor de ese artículo, o no está en **Pendiente** |
-| El PDF sale con «BORRADOR» | Falta aprobar, hay bloqueos o el texto cambió desde la última evaluación |
+| La descarga sale con «BORRADOR» | Falta aprobar, hay bloqueos o el texto cambió desde la última evaluación |
+| El menú **Exportar** no ofrece PDF | El proyecto no lo activa: descarga el `.zip` y compílalo fuera |

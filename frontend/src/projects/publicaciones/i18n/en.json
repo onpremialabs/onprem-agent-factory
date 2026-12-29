@@ -224,6 +224,7 @@
     "exportBibNote": "Save the .bib as references.bib next to the .tex.",
     "downloadPdfBusy": "Compiling PDF…",
     "exportPdfUnavailable": "PDF is not available in this deployment (TeX engine missing). The other formats are still available.",
+    "exportPdfNotDeclared": "This project does not offer the compiled PDF: TeX compilation is disabled until its isolation is verified. Download the .zip to compile it with your LaTeX editor.",
     "exportDraftNotice": "This article can only be downloaded as a draft, with a \"DRAFT\" watermark, because {reasons}.",
     "exportReasonNotApproved": "it has not yet been approved and published by a person",
     "exportReasonNoGateReport": "there is no publication gate report",

@@ -86,6 +86,16 @@ export function buildActions(info, templateId = null) {
   });
 }
 
+/**
+ * Aviso sobre el PDF, o `null`: el proyecto no lo ofrece (`declared: false`, #939) o lo ofrece
+ * pero este despliegue no tiene motor TeX (`available: false`).
+ */
+export function pdfNoteKey(info) {
+  if (info?.pdf?.declared === false) return 'detail.exportPdfNotDeclared';
+  if (info?.pdf?.available === false) return 'detail.exportPdfUnavailable';
+  return null;
+}
+
 /** El proyecto no ofrece nada que descargar (sin formatos declarados o sin texto). */
 export function isEmptyExports(info) {
   return !(info?.formats || []).length;

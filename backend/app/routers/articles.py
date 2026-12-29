@@ -1037,6 +1037,9 @@ async def _latex_export(session: AsyncSession, article: ArticleModel, fmt_needed
     # `preview`: la vista previa en pantalla tiene su propia autorizacion (`preview_article_pdf`).
     if fmt_needed != "preview" and fmt_needed not in _declared_formats(slug):
         raise HTTPException(status_code=404, detail=("Este proyecto no declara la exportación a LaTeX (output.formats)" if fmt_needed == "latex"
+                    else "Este proyecto no ofrece el PDF compilado (output.formats no declara 'pdf'): "
+                         "descarga paper.zip o paper.tex para compilarlo con tu editor de LaTeX"
+                    if fmt_needed == "pdf"
                     else f"Este proyecto no declara la exportación '{fmt_needed}' (output.formats)"))
     if not (article.body or "").strip():
         raise HTTPException(status_code=422, detail="El artículo no tiene texto que exportar")
@@ -1179,6 +1182,12 @@ async def get_article_exports(
         info["pdf"] = {"available": status.available, "reason": status.reason}
         if status.available:
             info["formats"].append("pdf")
+    else:
+        # #939: el proyecto no ofrece el PDF compilado (decisión de su plantilla, p. ej. hasta
+        # verificar el aislamiento del motor TeX). Se dice, para que la UI lo explique en vez de
+        # callarlo; el .tex y el .zip siguen disponibles para compilarlo fuera.
+        info["pdf"] = {"available": False, "declared": False,
+                       "reason": "Este proyecto no ofrece el PDF compilado"}
     return info
 
 
