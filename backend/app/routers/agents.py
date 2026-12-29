@@ -361,6 +361,15 @@ async def upload_to_rag_library(
         raise HTTPException(status_code=502, detail="No se pudo indexar el documento")
 
     if existente is not None:
+        resumen_previo = existente.doc_id
+        if resumen_previo and existente.text_status == "abstract_only":
+            # #937: el resumen indexado al aceptar sobra ahora; si quedara, su `doc_id` ya no
+            # tendría ficha y volvería como contexto duplicado. Que falle no impide la subida.
+            try:
+                await delete_document(settings.QDRANT_URL, project.collection(settings.QDRANT_COLLECTION),
+                                      resumen_previo, settings.QDRANT_API_KEY)
+            except Exception as error:
+                logger.warning("No se pudo borrar el resumen indexado %s: %s", resumen_previo, error)
         existente = await library.set_text_status(
             session, project.project_id, existente.id, "full_text", doc_id=doc_id)
         return {
@@ -493,8 +502,10 @@ async def curate_library_record(
             session, project, document_id, must_cite=payload.must_cite)
         if res is None:
             raise HTTPException(status_code=404, detail="Documento no encontrado")
+        # #937: `abstract_indexed` dice si una ficha «solo resumen» llegará al Investigador.
         return {**library_upload.document_view(res["document"]),
-                "fulltext": res["fulltext"], "fulltext_detail": res["detail"]}
+                "fulltext": res["fulltext"], "fulltext_detail": res["detail"],
+                "abstract_indexed": res.get("abstract_indexed", False)}
     doc = await library.set_curation(
         session, project.project_id, document_id, payload.status, must_cite=payload.must_cite,
     )

@@ -148,7 +148,9 @@
   `text_status=full_text`; *When* no hay URL de acceso abierto o la descarga falla
   *Then* se acepta con `text_status=abstract_only`, con etiqueta visible «solo
   resumen», y el autor puede subir el PDF después (pasa a `full_text`). Nunca se
-  descargan PDFs de pago ni se eluden paywalls.
+  descargan PDFs de pago ni se eluden paywalls. Una ficha «solo resumen» indexa su
+  resumen y metadatos como un fragmento marcado «solo resumen» para que el Investigador
+  la recupere; sin resumen, la UI avisa de que no se podrá citar (#937).
 - [ ] **AC12** — *Given* la persona autora en la pantalla Documentos del proyecto activo
   *When* lanza una búsqueda con su consulta *Then* se ejecuta `run_literature_search`
   sobre las bases de `research.sources` del proyecto (por defecto OpenAlex y Crossref),

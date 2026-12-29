@@ -632,6 +632,7 @@ async def run_investigador(state: Dict[str, Any]) -> Dict[str, Any]:
     citables_txt = "\n".join(
         f"- {s['title']}" + (f" ({s['authors']}, {s['year']})" if s["authors"] or s["year"] else "")
         + (f" — DOI {s['doi']}" if s.get("doi") else " — documento aportado por el autor, sin identificador")
+        + (" — SOLO RESUMEN: cítala solo por lo que dice su resumen" if s["doc_id"] in solo_resumen else "")
         for s in sources
     )
     research_data = (

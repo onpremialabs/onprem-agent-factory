@@ -792,6 +792,7 @@
       "markedMustCite": "Marcada como imprescindible",
       "addedFullText": "Añadida a la biblioteca con el texto completo",
       "addedAbstract": "Añadida a la biblioteca: solo resumen. Puedes subir el PDF.",
+      "addedNotCitable": "Añadida, pero aún no se puede citar: no hay resumen ni texto indexado. Sube el PDF.",
       "added": "Añadida a la biblioteca",
       "updateError": "No se pudo actualizar la ficha",
       "pdfIndexed": "PDF indexado: la ficha tiene el texto completo",

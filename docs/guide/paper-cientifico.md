@@ -23,7 +23,9 @@ En **Documentos** tienes dos caminos, que puedes combinar:
 - **Subir a la biblioteca**: tus PDF o documentos.
 - **Referencias bibliográficas → Buscar referencias**: escribe la consulta, pulsa **Buscar** y
   acepta en la pestaña **Candidatos** los que te sirvan. Solo se ofrecen referencias verificadas.
-  Si una ficha queda «solo resumen», sube su PDF para dar más texto al Investigador. También puedes
+  Si una ficha queda «solo resumen», se indexa su resumen y el Investigador puede citarla por lo
+  que dice; sube su PDF para darle más texto. Una ficha sin resumen no se puede citar hasta que
+  subas el PDF. También puedes
   usar **Importar BibTeX / DOI**.
 
 Para que el PDF final no quede bloqueado:
