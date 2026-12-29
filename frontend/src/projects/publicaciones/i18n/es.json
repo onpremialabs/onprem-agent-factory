@@ -365,6 +365,8 @@
       "judge_unavailable": "el revisor de citas no pudo evaluarla.",
       "judge_unsupported": "la fuente no respalda la frase.",
       "low_overlap": "el fragmento citado casi no tiene palabras en común con la frase.",
+      "misattributed": "la frase habla de otra referencia del manuscrito, no de la fuente citada.",
+      "misattributedTo": "la frase habla de otra referencia del manuscrito; la cita debería apuntar a: {titles}.",
       "map_unavailable": "No se pudo leer qué fragmento respalda cada cita.",
       "no_citations": "El texto no tiene ninguna cita.",
       "no_claim": "no se identifica qué frase respalda.",

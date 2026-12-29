@@ -830,6 +830,14 @@ async def run_redactor(state: Dict[str, Any]) -> Dict[str, Any]:
             draft_text = component_status.insert_table(draft_text, state.get("components"), language)
             leidas = citas.extract_citations(draft_text, citation_map)
             log("📋 Tabla de estado de componentes insertada desde la lista declarada.")
+        # #938: frases que nombran otra referencia del manuscrito y citan a una fuente distinta.
+        from app.platform.publication_gate.attribution import AttributionIndex
+
+        mal_atribuidas = AttributionIndex(state.get("sources") or []).check_citations(leidas["citations"])
+        comprobacion["misattributed_citations"] = mal_atribuidas
+        for m in mal_atribuidas:
+            log(f"⚠️ [{m['cite_id']}] «{m['claim'][:120]}» nombra {', '.join(m['names'])}, que tiene su "
+                f"propia referencia ({'; '.join(o['title'][:80] for o in m['should_cite'])}).", "warning")
         if leidas["unresolved"]:
             log(f"⚠️ Marcadores de cita sin fragmento: {', '.join(leidas['unresolved'])}", "warning")
         log(f"🔗 {leidas['valid_citations']} cita(s) vinculada(s) a fragmentos.")

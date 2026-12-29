@@ -13,6 +13,10 @@ puede decidir sin interpretar nada:
 * **Idiomas distintos** (#774): si la afirmación está en español y el extracto en inglés
   (o al revés), el solape léxico no mide nada y no se aplica: decide el juez. Sin juez
   declarado va a revisión humana (`cross_language`).
+* **Atribución** (#938): si la frase nombra otra referencia del manuscrito («InjecAgent»,
+  «Zhan et al.») y no la fuente que cita, la cita probablemente va a la fuente equivocada
+  (`misattributed`, `attribution.py`) y va a revisión humana. El solape no lo ve: la fuente
+  citada suele nombrar el trabajo del que se habla.
 * **Marcador sin mapa**: un `[F#]` del texto sin fila en el mapa, un texto sin
   ninguna cita o un mapa que no se pudo leer, tampoco se aprueban.
 
@@ -94,6 +98,7 @@ def check_citation_support(
     links: Optional[Iterable[Any]],
     min_overlap: float = DEFAULT_MIN_OVERLAP,
     judge_required: bool = False,
+    sources: Optional[Iterable[Any]] = None,
 ) -> CriterionResult:
     """`links`: filas de `citation_links` (o dicts) del texto evaluado; `None` = no se pudo leer.
 
@@ -101,7 +106,13 @@ def check_citation_support(
     no basta: hace falta su veredicto (`status` de la fila). `unsupported` falla,
     `partial` va a revisión humana y sin veredicto (`not_verified`: el juez no corrió o
     falló) no se aprueba. La confirmación manual del autor los rescata a los tres.
+
+    `sources` (#938): las referencias del manuscrito (`doc_id`, `title`, `authors`). Con
+    ellas se comprueba además que la cita apunte al trabajo que la frase nombra.
     """
+    from app.platform.publication_gate.attribution import AttributionIndex
+
+    atribucion = AttributionIndex(sources)
     if links is None:
         return CriterionResult(CRITERION, CriterionStatus.NOT_VERIFIED, [{"problem": "map_unavailable"}])
     filas = list(links)
@@ -129,6 +140,13 @@ def check_citation_support(
             evidence.append({**base, "reason": "no_claim"})
         elif otro_idioma and not judge_required and _get(f, "confirmed_at") is None:
             evidence.append({**base, "reason": "cross_language", "needs_human_review": True})
+        elif _get(f, "confirmed_at") is None and (
+                otras := atribucion.misattributed(_get(f, "claim"), _get(f, "doc_id"))):
+            evidence.append({
+                **base, "reason": "misattributed", "needs_human_review": True,
+                "should_cite": [{"doc_id": o["doc_id"], "title": o["title"]} for o in otras],
+                "names": sorted({n for o in otras for n in o["names"]}),
+            })
         elif not otro_idioma and solape < min_overlap and _get(f, "confirmed_at") is None:
             evidence.append({
                 **base, "reason": "low_overlap", "overlap": round(solape, 3),

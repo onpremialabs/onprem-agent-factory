@@ -18,6 +18,7 @@ Revisor por pares. Evalúa el manuscrito en rigor metodológico, coherencia entr
 ## Dominio
 - Comprobar que cada sección que exige la guía está presente; señalar las que faltan
 - Afirmaciones sin respaldo en los resultados o en las fuentes
+- Citas atribuidas a la fuente equivocada: una frase que describe un trabajo con su propia referencia debe citar esa referencia, no otra fuente que solo lo menciona (#938)
 - Claridad y estilo académico
 
 ## Tipos de paper

@@ -76,6 +76,7 @@ export const CITATION_REASONS = translated({
   no_claim: 'gate.citationReasons.no_claim',
   cross_language: 'gate.citationReasons.cross_language',
   low_overlap: 'gate.citationReasons.low_overlap',
+  misattributed: 'gate.citationReasons.misattributed',
   judge_unsupported: 'gate.citationReasons.judge_unsupported',
   judge_partial: 'gate.citationReasons.judge_partial',
   judge_unavailable: 'gate.citationReasons.judge_unavailable',
@@ -89,7 +90,11 @@ export function evidenceLines(criterion) {
   for (const e of criterion?.evidence || []) {
     const citation = criterion.criterion === 'citation_support' && CITATION_REASONS[e.reason || e.problem];
     if (citation) {
-      out.push(e.citation_key ? tr('gate.evidence.citation', { key: e.citation_key, reason: citation }) : citation);
+      // #938: la cita va a otra fuente; se nombra la referencia a la que debería apuntar.
+      const reason = e.reason === 'misattributed' && e.should_cite?.length
+        ? tr('gate.citationReasons.misattributedTo', { titles: e.should_cite.map((s) => s.title).join('; ') })
+        : citation;
+      out.push(e.citation_key ? tr('gate.evidence.citation', { key: e.citation_key, reason }) : reason);
     } else if (e.reason) out.push(e.title ? tr('gate.evidence.reason', { title: e.title, reason: e.reason }) : e.reason);
     else if (e.missing) out.push(tr('gate.evidence.missing', { title: e.title, fields: e.missing.join(', ') }));
     else if (e.pattern) out.push(tr('gate.evidence.pattern', { pattern: e.pattern, line: e.line, column: e.column }));

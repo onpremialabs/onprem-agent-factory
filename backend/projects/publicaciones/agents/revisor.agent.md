@@ -21,6 +21,7 @@ Agente de revisión por pares. Evalúa el borrador científico y decide si aprue
 - Evaluación de rigor científico, claridad, estructura y estilo académico
 - Generación de una puntuación de aprobación (0-100)
 - Emisión de comentarios de revisión accionables
+- Citas atribuidas a la fuente equivocada: una frase que describe un trabajo con su propia referencia debe citar esa referencia, no otra fuente que solo lo menciona (#938)
 
 ## Sesgo
 Auditoría de calidad. Temperatura baja para respuestas consistentes. Respuesta siempre en JSON válido sin bloques Markdown previos.
